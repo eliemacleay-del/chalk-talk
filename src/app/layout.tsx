@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import "./globals.css";
 import { Nav } from "./nav";
+import { RegisterSW } from "./register-sw";
 
 const barlow = Barlow_Condensed({
   subsets: ["latin"],
@@ -21,6 +22,16 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "RepIQ — Get Your Reps In",
   description: "AI-built quizzes from your playbook. Built by a player, for players.",
+  applicationName: "RepIQ",
+  appleWebApp: { capable: true, title: "RepIQ", statusBarStyle: "black" },
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A0A0A",
 };
 
 export default function RootLayout({
@@ -33,6 +44,7 @@ export default function RootLayout({
       <body className="bg-bg text-ink min-h-screen antialiased">
         <Nav />
         {children}
+        <RegisterSW />
       </body>
     </html>
   );
