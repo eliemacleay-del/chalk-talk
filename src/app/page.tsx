@@ -59,12 +59,12 @@ export default function Home() {
             <div>
               <div className="stat-label mb-2">The Facility</div>
               <h2 className="display text-4xl sm:text-5xl text-ink">
-                Three rooms.<br />One playbook.
+                Four rooms.<br />One playbook.
               </h2>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-border border border-border">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
             <ToolCard
               num="01"
               title="Quiz Mode"
@@ -84,6 +84,14 @@ export default function Home() {
               title="Playbook"
               body="Build your own install sheet. Tag plays, reads, and tendencies."
               status="Soon"
+            />
+            <ToolCard
+              num="04"
+              title="Weight Room"
+              body="Your lift plan, phase by phase. Log sets, track maxes, and fuel the grind."
+              status="LIVE"
+              live
+              href="/weight-room"
             />
           </div>
         </div>
