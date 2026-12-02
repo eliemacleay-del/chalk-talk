@@ -1,24 +1,44 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BLK, CHECKS, DATES, DELOAD, DW, FIRST, GOAL_LIFTS, KEY_LIFTS, LAST, MO, NAMES, PEAK, PH, PRE, T,
-  type DayType, type Exercise, type Group,
-  baseOf, deload, exFor, finals, fmtD, key, monday, nSets, pad, parse, phase, plan, r5, weekOf, ytSearch,
+  BLK, CHECKS, DW, MO, NAMES, ORIGINAL, PRE,
+  type DayType, type Exercise, type Group, type Program,
+  baseOf, fmtD, key, monday, nSets, pad, parse, r5, weekOf, ytSearch,
 } from "@/lib/weight-room/program";
 import {
   type Day, type Num, type SetRow, type State,
   effMax, emptyDay, emptyState, est, exDone, lastFor, latestBW, loadState, rowDone, saveKey,
 } from "@/lib/weight-room/store";
+import { LIB_BY_ID } from "@/lib/weight-room/library";
+import { toProgram } from "@/lib/weight-room/generated";
+import { FIELD_CATS, toExercises } from "@/lib/weight-room/field";
+import { PAIN_WORDS } from "@/lib/ai/safety";
 import { createClient } from "@/lib/supabase-browser";
+import { type Commit, Block, Cone, Dumbbell, NumInput, Play } from "./ui";
+import FieldView, { DrillInfo } from "./FieldView";
+import BuildPlan, { PlanPreview } from "./BuildPlan";
+import Trainer from "./Trainer";
+import Meals from "./Meals";
 
-type View = "train" | "progress" | "fuel" | "rules" | "maxes";
-const VIEWS: View[] = ["train", "progress", "fuel", "rules", "maxes"];
+type View = "train" | "field" | "progress" | "fuel" | "rules" | "maxes";
+const VIEWS: View[] = ["train", "field", "progress", "fuel", "rules", "maxes"];
 const readView = (): View => {
   const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
   return (VIEWS as string[]).includes(h) ? (h as View) : "train";
 };
-const clampDate = (k: string) => (k < FIRST ? FIRST : k > LAST ? LAST : k);
+const clampDate = (P: Program, k: string) => (k < P.first ? P.first : k > P.last ? P.last : k);
+
+/** Today's exercises with any trainer swaps applied. */
+function sessionList(P: Program, S: State, k: string, t: DayType): Exercise[] | undefined {
+  const list = P.exFor(k, t);
+  const sw = S.days[k]?.sw;
+  if (!list || !sw) return list;
+  return list.map((e) => {
+    const to = sw[e.id] && LIB_BY_ID[sw[e.id]];
+    return to ? { ...e, id: to.id, name: to.name, pct: undefined, swappedFrom: e.name } as Exercise & { swappedFrom?: string } : e;
+  });
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -28,18 +48,23 @@ export default function WeightRoom() {
   const Sref = useRef<State>(S);
   const nsRef = useRef("guest");
   const [today, setToday] = useState("");
-  const [sel, setSel] = useState(FIRST);
+  const [sel, setSel] = useState(ORIGINAL.first);
   const [view, setView] = useState<View>("train");
   const [status, setStatus] = useState("Loading…");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [openB, setOpenB] = useState<Set<string>>(() => new Set());
+  const [sheet, setSheet] = useState<null | "build" | "adjust" | "trainer">(null);
+
+  // Which plan is running: your hand-made one, or the AI coach's.
+  const prog = useMemo<Program>(() => (S.settings.active === "ai" && S.aiPlan ? toProgram(S.aiPlan) : ORIGINAL), [S.settings.active, S.aiPlan]);
+  const progRef = useRef(prog);
+  progRef.current = prog;
 
   // ---- boot: work out today, the user, and load their saved data ----
   useEffect(() => {
     let alive = true;
     const t = key(new Date());
     setToday(t);
-    setSel(clampDate(t));
     setView(readView());
     (async () => {
       let ns = "guest";
@@ -60,6 +85,11 @@ export default function WeightRoom() {
     return () => { alive = false; };
   }, []);
 
+  // keep the selected day inside the running plan (and jump to today when the plan changes)
+  useEffect(() => {
+    if (today) setSel(clampDate(prog, today));
+  }, [prog, today]);
+
   // ---- tabs via #hash (same as the original app) ----
   useEffect(() => {
     const on = () => {
@@ -72,8 +102,7 @@ export default function WeightRoom() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
-  /** Change state, then save the listed pieces to localStorage. */
-  const commit = useCallback((fn: (s: State) => void, ids: string[]) => {
+  const commit: Commit = useCallback((fn, ids) => {
     const next: State = structuredClone(Sref.current);
     fn(next);
     Sref.current = next;
@@ -83,37 +112,45 @@ export default function WeightRoom() {
   }, []);
 
   const go = useCallback((k: string | undefined, quick?: boolean) => {
-    if (!k || !DATES.includes(k)) return;
+    if (!k || !progRef.current.dates.includes(k)) return;
     setSel(k);
     if (!quick) window.scrollTo(0, 0);
   }, []);
 
-  // ---- rest timer ----
   const timer = useRestTimer();
-
-  const showBar = view === "train" || view === "fuel";
+  const showBar = view === "train" || view === "field" || view === "fuel";
+  const pt = plan(prog, S, sel);
+  const todayList = [...(sessionList(prog, S, sel, pt) || []), ...(S.days[sel]?.fw ? toExercises(S.days[sel].fw!) : [])];
 
   return (
     <div className="wr">
-      {showBar && <DateBar sel={sel} today={today} S={S} go={go} />}
+      {showBar && <DateBar prog={prog} sel={sel} today={today} S={S} go={go} />}
       <div className="wrap">
         <div className="status" role="status">{status}</div>
+        {(view === "train" || view === "field") && (
+          <div className="seg big" role="tablist" aria-label="Lifts or field">
+            <a role="tab" aria-selected={view === "train"} className={view === "train" ? "on" : ""} href="#train"><Dumbbell /> Lifts</a>
+            <a role="tab" aria-selected={view === "field"} className={view === "field" ? "on" : ""} href="#field"><Cone /> Field</a>
+          </div>
+        )}
       </div>
       <main className="wrap">
         {!ready ? null : view === "train" ? (
           <TrainView
-            S={S} sel={sel} today={today} commit={commit} go={go}
+            prog={prog} S={S} sel={sel} today={today} commit={commit} go={go}
             open={open} setOpen={setOpen} openB={openB} setOpenB={setOpenB}
-            startTimer={timer.start}
+            startTimer={timer.start} openTrainer={() => setSheet("trainer")}
           />
+        ) : view === "field" ? (
+          <FieldView S={S} commit={commit} sel={sel} onAssigned={() => { window.location.hash = "train"; }} />
         ) : view === "maxes" ? (
-          <MaxesView S={S} commit={commit} />
+          <MaxesView prog={prog} S={S} commit={commit} />
         ) : view === "progress" ? (
-          <ProgressView S={S} today={today} commit={commit} setStatus={setStatus} />
+          <ProgressView prog={prog} S={S} today={today} commit={commit} setStatus={setStatus} />
         ) : view === "fuel" ? (
-          <FuelView S={S} sel={sel} today={today} commit={commit} />
+          <FuelView prog={prog} S={S} sel={sel} today={today} commit={commit} />
         ) : (
-          <PlanView S={S} today={today} commit={commit} />
+          <PlanView prog={prog} S={S} today={today} commit={commit} openBuild={(m) => setSheet(m)} />
         )}
       </main>
 
@@ -131,17 +168,14 @@ export default function WeightRoom() {
       )}
 
       <TabBar view={view} />
+
+      {sheet === "trainer" && <Trainer S={S} commit={commit} sel={sel} list={todayList} onClose={() => setSheet(null)} />}
+      {(sheet === "build" || sheet === "adjust") && <BuildPlan S={S} commit={commit} mode={sheet === "build" ? "new" : "adjust"} onClose={() => setSheet(null)} />}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Icons                                                               */
-
-const Dumbbell = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round"><path d="M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11" /></svg>
-);
-const Play = () => (<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
+const plan = (P: Program, S: State, k: string) => P.plan(k, S.over).t;
 
 /* ------------------------------------------------------------------ */
 /* Bottom tab bar                                                      */
@@ -153,7 +187,7 @@ function TabBar({ view }: { view: View }) {
       <div className="in">
         <a href="#fuel" className={view === "fuel" ? "on" : ""}><svg {...ic}><path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 7 0 9v9" /></svg>Fuel</a>
         <a href="#progress" className={view === "progress" ? "on" : ""}><svg {...ic}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Progress</a>
-        <a href="#train" className={"mid" + (view === "train" ? " on" : "")} aria-label="Train"><span className="dot"><Dumbbell /></span></a>
+        <a href="#train" className={"mid" + (view === "train" || view === "field" ? " on" : "")} aria-label="Train"><span className="dot"><Dumbbell /></span></a>
         <a href="#rules" className={view === "rules" ? "on" : ""}><svg {...ic}><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" /></svg>Plan</a>
         <a href="#maxes" className={view === "maxes" ? "on" : ""}><svg {...ic}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" /></svg>Maxes</a>
       </div>
@@ -164,17 +198,19 @@ function TabBar({ view }: { view: View }) {
 /* ------------------------------------------------------------------ */
 /* Date bar + week strip with swipe                                    */
 
-function DateBar({ sel, today, S, go }: { sel: string; today: string; S: State; go: (k: string | undefined, quick?: boolean) => void }) {
+function DateBar({ prog, sel, today, S, go }: { prog: Program; sel: string; today: string; S: State; go: (k: string | undefined, quick?: boolean) => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const weekRef = useRef<HTMLDivElement>(null);
   const selRef = useRef(sel);
   selRef.current = sel;
   const goRef = useRef(go);
   goRef.current = go;
+  const progRef = useRef(prog);
+  progRef.current = prog;
 
-  const i = DATES.indexOf(sel);
+  const i = prog.dates.indexOf(sel);
   const d = parse(sel);
-  const p = plan(sel, S.over);
+  const p = prog.plan(sel, S.over);
 
   // Swipe left/right on the bar → next/previous week (ported from the original app).
   useEffect(() => {
@@ -184,7 +220,7 @@ function DateBar({ sel, today, S, go }: { sel: string; today: string; S: State; 
     const target = (dir: number) => {
       const x = parse(selRef.current);
       x.setDate(x.getDate() + dir * 7);
-      return clampDate(key(x));
+      return clampDate(progRef.current, key(x));
     };
     const setX = (x: number, t: boolean) => {
       w.style.transition = t ? "transform .18s ease-out, opacity .18s ease-out" : "none";
@@ -254,32 +290,33 @@ function DateBar({ sel, today, S, go }: { sel: string; today: string; S: State; 
   return (
     <div className="bar" ref={barRef}>
       <div className="barin">
-        <button type="button" className="nav" aria-label="Previous day" disabled={i <= 0} onClick={() => go(DATES[i - 1])}>‹</button>
+        <button type="button" className="nav" aria-label="Previous day" disabled={i <= 0} onClick={() => go(prog.dates[i - 1])}>‹</button>
         <div className="datebtn">
           <div>
             {DW[d.getDay()]}, {MO[d.getMonth()]}. {d.getDate()}, {d.getFullYear()}
-            <small>{sel === today ? "Today" : T[p.t].n}</small>
+            <small>{sel === today ? "Today" : prog.T[p.t]?.n || p.t}{S.days[sel]?.fw ? " + field" : ""}</small>
           </div>
-          <input type="date" min={FIRST} max={LAST} value={sel} aria-label="Pick a date" onChange={(e) => e.target.value && go(e.target.value)} />
+          <input type="date" min={prog.first} max={prog.last} value={sel} aria-label="Pick a date" onChange={(e) => e.target.value && go(e.target.value)} />
         </div>
-        <button type="button" className="nav" aria-label="Next day" disabled={i >= DATES.length - 1} onClick={() => go(DATES[i + 1])}>›</button>
+        <button type="button" className="nav" aria-label="Next day" disabled={i >= prog.dates.length - 1} onClick={() => go(prog.dates[i + 1])}>›</button>
       </div>
       <div className="weekrow" ref={weekRef}>
         {weekOf(sel).map((k) => {
-          const q = parse(k), pt = plan(k, S.over).t, lift = !!exFor(k, pt), dn = !!S.days[k]?.chk?.done, ok = DATES.includes(k);
+          const q = parse(k), pt = prog.plan(k, S.over).t, dd = S.days[k];
+          const lift = !!prog.exFor(k, pt), field = !!dd?.fw, dn = !!dd?.chk?.done, ok = prog.dates.includes(k);
           return (
             <button
               key={k}
               type="button"
               className={"wd" + (k === sel ? " sel" : "") + (k === today ? " today" : "")}
               disabled={!ok}
-              aria-label={`${DW[q.getDay()]} ${q.getDate()}, ${T[pt].n}${dn ? ", done" : ""}`}
+              aria-label={`${DW[q.getDay()]} ${q.getDate()}, ${prog.T[pt]?.n || pt}${field ? ", field workout" : ""}${dn ? ", done" : ""}`}
               aria-pressed={k === sel}
               onClick={() => go(k)}
             >
               <span>{DW[q.getDay()][0]}</span>
               <b>{q.getDate()}</b>
-              <i className={dn ? "on" : lift ? "lift" : "off"} />
+              <i className={dn ? "on" : lift || field ? "lift" + (field ? " fld" : "") : "off"} />
             </button>
           );
         })}
@@ -367,55 +404,23 @@ function useRestTimer() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Number input that keeps what you type (e.g. "22.") until it's a number */
-
-function NumInput({ value, onValue, ...rest }: { value: Num; onValue: (v: Num) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
-  const [txt, setTxt] = useState(value === "" || value == null ? "" : String(value));
-  useEffect(() => {
-    const cur: Num = txt === "" ? "" : +txt;
-    if (cur !== value) setTxt(value === "" || value == null ? "" : String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-  return (
-    <input
-      type="number"
-      {...rest}
-      value={txt}
-      onChange={(e) => { setTxt(e.target.value); onValue(e.target.value === "" ? "" : +e.target.value); }}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Train                                                               */
 
-type Commit = (fn: (s: State) => void, ids: string[]) => void;
 const dayOf = (s: State, k: string): Day => s.days[k] || (s.days[k] = emptyDay());
 
-function Block({ id, title, count, openB, toggle, children }: { id: string; title: string; count?: [number, number]; openB: boolean; toggle: (id: string) => void; children: React.ReactNode }) {
-  return (
-    <div className={"blk" + (openB ? " open" : "")} data-b={id}>
-      <button type="button" className="blkh" aria-expanded={openB} onClick={() => toggle(id)}>
-        <span className="ttl">{title}</span>
-        {count && <span className={"cnt" + (count[0] >= count[1] ? " all" : "")}>{count[0]}/{count[1]}</span>}
-        <span className="chev" />
-      </button>
-      {openB && children}
-    </div>
-  );
-}
-
 function TrainView(props: {
-  S: State; sel: string; today: string; commit: Commit; go: (k: string | undefined) => void;
+  prog: Program; S: State; sel: string; today: string; commit: Commit; go: (k: string | undefined) => void;
   open: Set<string>; setOpen: (s: Set<string>) => void; openB: Set<string>; setOpenB: (s: Set<string>) => void;
-  startTimer: (sec: number) => void;
+  startTimer: (sec: number) => void; openTrainer: () => void;
 }) {
-  const { S, sel: k, today, commit, go, open, setOpen, openB, setOpenB, startTimer } = props;
-  const p = plan(k, S.over);
-  const t = T[p.t];
+  const { prog, S, sel: k, today, commit, go, open, setOpen, openB, setOpenB, startTimer, openTrainer } = props;
+  const p = prog.plan(k, S.over);
+  const t = prog.T[p.t] || { n: p.t };
   const dd = S.days[k] || emptyDay();
-  const list = exFor(k, p.t);
-  const P = phase(k);
+  const lifts = sessionList(prog, S, k, p.t);
+  const fieldList = dd.fw ? toExercises(dd.fw) : null;
+  const all = [...(lifts || []), ...(fieldList || [])];
+  const P = prog.phase(k);
   const scrollTo = useRef<string | null>(null);
 
   // after auto-opening the next exercise, scroll it into view
@@ -427,25 +432,22 @@ function TrainView(props: {
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "smooth" }));
   });
 
-  // group consecutive exercises with the same block title
+  // group consecutive exercises with the same block title (field blocks get a "Field ·" prefix)
   const groups: { b: string; items: Exercise[] }[] = [];
-  for (const e of list || []) {
-    const b = BLK[e.g];
+  for (const e of all) {
+    const b = e.field ? "Field · " + (FIELD_CATS.find((c) => c.g === e.g)?.name || BLK[e.g]) : BLK[e.g];
     const g = groups[groups.length - 1];
     if (g && g.b === b) g.items.push(e);
     else groups.push({ b, items: [e] });
   }
 
-  const toggleB = (id: string) => {
-    const n = new Set(openB);
+  const toggle = (set: Set<string>, save: (s: Set<string>) => void) => (id: string) => {
+    const n = new Set(set);
     if (n.has(k + id)) n.delete(k + id); else n.add(k + id);
-    setOpenB(n);
+    save(n);
   };
-  const toggleE = (id: string) => {
-    const n = new Set(open);
-    if (n.has(k + id)) n.delete(k + id); else n.add(k + id);
-    setOpen(n);
-  };
+  const toggleB = toggle(openB, setOpenB);
+  const toggleE = toggle(open, setOpen);
 
   const lowRep = (reps: string) => (reps.match(/^\d+/) || [""])[0];
   const placeholders = (e: Exercise, i: number): [string, string] => {
@@ -469,13 +471,13 @@ function TrainView(props: {
       for (let j = 0; j <= i; j++) if (!a[j]) a[j] = ["", "", 0];
       const r = a[i];
       if (rowDone(r) && r[2]) { r[2] = 0; return; }
-      if (r[0] === "" || r[0] == null) { const v = parseFloat(pw); r[0] = v > 0 ? v : ""; }
+      if (!e.field && (r[0] === "" || r[0] == null)) { const v = parseFloat(pw); r[0] = v > 0 ? v : ""; }
       if (r[1] === "" || r[1] == null) { const v = parseFloat(pr); r[1] = v > 0 ? v : ""; }
       r[2] = 1;
       justDone = true;
-      if (exDone(s, k, e) && list) {
+      if (exDone(s, prog, k, e)) {
         // auto-open the next unfinished exercise (and its block)
-        const nx = list.slice(list.indexOf(e) + 1).find((x) => !exDone(s, k, x));
+        const nx = all.slice(all.indexOf(e) + 1).find((x) => !exDone(s, prog, k, x));
         const no = new Set(open);
         no.delete(k + e.id);
         if (nx) {
@@ -493,96 +495,112 @@ function TrainView(props: {
   };
 
   const setChk = (c: string, v: boolean | number | string) => commit((s) => { dayOf(s, k).chk[c] = v; }, ["d-" + k]);
+  const undoSwap = (fromName: string) => commit((s) => {
+    const d = dayOf(s, k);
+    const orig = prog.exFor(k, p.t)?.find((x) => x.name === fromName);
+    if (orig && d.sw) delete d.sw[orig.id];
+  }, ["d-" + k]);
 
-  const done = list ? list.filter((e) => exDone(S, k, e)).length : 0;
-  const up = p.t[0] === "U";
+  const done = all.filter((e) => exDone(S, prog, k, e)).length;
+  const up = p.t[0] === "U" || /upper|push|pull|bench/i.test(t.n);
+  const hurt = PAIN_WORDS.test(String(dd.chk.note || ""));
 
   return (
     <section>
       <div className="sess">
         <div className="k">
           {P.name} · {P.when}
-          {today < FIRST && k === FIRST ? " · starts soon" : ""}
-          {k !== today && DATES.includes(today) && (
+          {today < prog.first && k === prog.first ? " · starts soon" : ""}
+          {k !== today && prog.dates.includes(today) && (
             <> · <button type="button" className="link" onClick={() => go(today)}>Back to today</button></>
           )}
         </div>
-        <h1>{t.n}</h1>
-        {list && (
+        <h1>{lifts ? t.n : fieldList ? "Field day" : t.n}</h1>
+        {lifts && fieldList && <div className="small" style={{ marginTop: 4 }}>+ field: {dd.fw!.name}</div>}
+        {!lifts && fieldList && <div className="small" style={{ marginTop: 4 }}>{dd.fw!.name}</div>}
+        {!!all.length && (
           <div className="prog">
-            <div className="pt"><span>{done} of {list.length} done</span><span>{Math.round((done / list.length) * 100)}%</span></div>
-            <div className="pb"><i style={{ width: `${(done / list.length) * 100}%` }} /></div>
+            <div className="pt"><span>{done} of {all.length} done</span><span>{Math.round((done / all.length) * 100)}%</span></div>
+            <div className="pb"><i style={{ width: `${(done / all.length) * 100}%` }} /></div>
           </div>
         )}
         <div className="tags">
-          {list && deload(k) && !finals(k) && <span className="tag dl">Deload week: 1 set less, ~10% lighter</span>}
-          {list && k >= PEAK[0] && k <= PEAK[1] && <span className="tag dl">Peak week: go for PRs</span>}
-          {list && <span className="tag">{finals(k) ? "45–60 min" : "60–75 min"}</span>}
+          {lifts && prog.deload(k) && !prog.finals(k) && <span className="tag dl">Deload week: 1 set less, ~10% lighter</span>}
+          {lifts && k >= prog.peak[0] && k <= prog.peak[1] && <span className="tag dl">Peak week: go for PRs</span>}
+          {lifts && <span className="tag">{prog.minutes(k, p.t)}</span>}
           {p.moved && <span className="tag">Changed from plan</span>}
+          {prog.id === "ai" && <span className="tag">AI plan</span>}
         </div>
       </div>
 
-      {!list ? (
+      {!all.length ? (
         <div className="note">
           {p.t === "W" ? (
             <><h2>20-minute walk</h2><p className="small" style={{ fontSize: 14 }}>Easy pace. Clears your head before or after the exam.</p></>
           ) : (
             <><h2>Rest day</h2><p className="small" style={{ fontSize: 14 }}>Recovery is when you grow. Still get your 8–10k steps and your protein.</p></>
           )}
+          <a className="link" href="#field">Add a field workout to this day →</a>
         </div>
       ) : (
         <>
-          <Block id="pre" title="Prehab" openB={openB.has(k + "pre")} toggle={toggleB} count={[dd.chk.pre ? 1 : 0, 1]}>
-            <div className="pad">
-              {PRE[up ? "up" : "lo"].map(([a, b]) => (
-                <div className="pre" key={a}>
-                  <span>{a}<a className="pv" href={ytSearch(a + " exercise")} target="_blank" rel="noopener noreferrer">▶ video</a></span>
-                  <span>{b}</span>
-                </div>
-              ))}
-              <label className="chk">
-                <input type="checkbox" checked={!!dd.chk.pre} onChange={(e) => setChk("pre", e.target.checked)} />
-                <span>Prehab done</span>
-              </label>
-            </div>
-          </Block>
+          {lifts && (
+            <Block id="pre" title="Prehab" open={openB.has(k + "pre")} toggle={toggleB} count={[dd.chk.pre ? 1 : 0, 1]}>
+              <div className="pad">
+                {PRE[up ? "up" : "lo"].map(([a, b]) => (
+                  <div className="pre" key={a}>
+                    <span>{a}<a className="pv" href={ytSearch(a + " exercise")} target="_blank" rel="noopener noreferrer">▶ video</a></span>
+                    <span>{b}</span>
+                  </div>
+                ))}
+                <label className="chk">
+                  <input type="checkbox" checked={!!dd.chk.pre} onChange={(e) => setChk("pre", e.target.checked)} />
+                  <span>Prehab done</span>
+                </label>
+                <button type="button" className="restbtn" onClick={openTrainer}>Something sore? Ask the trainer</button>
+              </div>
+            </Block>
+          )}
 
           {groups.map((G, gi) => (
             <Block
               key={gi}
               id={"g" + gi}
               title={G.b}
-              openB={openB.has(k + "g" + gi)}
+              open={openB.has(k + "g" + gi)}
               toggle={toggleB}
-              count={[G.items.filter((e) => exDone(S, k, e)).length, G.items.length]}
+              count={[G.items.filter((e) => exDone(S, prog, k, e)).length, G.items.length]}
             >
               <div className="tl">
                 {G.items.map((e) => (
                   <ExerciseItem
                     key={e.id}
-                    e={e} k={k} S={S} dd={dd}
+                    prog={prog} e={e} k={k} S={S} dd={dd}
                     isOpen={open.has(k + e.id)}
                     toggle={() => toggleE(e.id)}
                     placeholders={placeholders}
                     setVal={setVal}
                     logSet={logSet}
                     startTimer={startTimer}
+                    undoSwap={undoSwap}
                   />
                 ))}
               </div>
             </Block>
           ))}
 
-          <Block id="fin" title="Finisher" openB={openB.has(k + "fin")} toggle={toggleB}>
-            <div className="pad">
-              <label className="chk">
-                <input type="checkbox" checked={!!dd.chk.incline} onChange={(e) => setChk("incline", e.target.checked)} />
-                <span>Incline walk, 20–25 min<small>Optional, 2–3× a week</small></span>
-              </label>
-            </div>
-          </Block>
+          {lifts && (
+            <Block id="fin" title="Finisher" open={openB.has(k + "fin")} toggle={toggleB}>
+              <div className="pad">
+                <label className="chk">
+                  <input type="checkbox" checked={!!dd.chk.incline} onChange={(e) => setChk("incline", e.target.checked)} />
+                  <span>Incline walk, 20–25 min<small>Optional, 2–3× a week</small></span>
+                </label>
+              </div>
+            </Block>
+          )}
 
-          <Block id="notes" title="Session notes" openB={openB.has(k + "notes")} toggle={toggleB}>
+          <Block id="notes" title="Session notes" open={openB.has(k + "notes")} toggle={toggleB}>
             <div className="pad">
               <div className="small" style={{ margin: "4px 0 8px" }}>How hard was it? (1 = easy, 10 = everything you had)</div>
               <div className="rpe">
@@ -597,21 +615,28 @@ function TrainView(props: {
                 value={String(dd.chk.note || "")}
                 onChange={(e) => setChk("note", e.target.value.slice(0, 2000))}
               />
+              {hurt && <button type="button" className="restbtn hl" onClick={openTrainer}>Something hurt? Ask the trainer for swaps</button>}
             </div>
           </Block>
         </>
       )}
 
+      <button type="button" className="restbtn" style={{ marginTop: 14 }} onClick={openTrainer}>Ask the trainer</button>
+      {dd.fw && (
+        <button type="button" className="link" style={{ display: "block", margin: "10px 0 0" }} onClick={() => commit((s) => { delete dayOf(s, k).fw; }, ["d-" + k])}>
+          Remove field workout from this day
+        </button>
+      )}
       <div className="row" style={{ margin: "16px 0 8px" }}>
         <label className="small" htmlFor="wr-ovr">Change session</label>
         <select
           id="wr-ovr"
           style={{ flex: "1 1 160px" }}
           value={S.over[k] || ""}
-          onChange={(e) => commit((s) => { if (e.target.value) s.over[k] = e.target.value as DayType; else delete s.over[k]; }, ["over"])}
+          onChange={(e) => commit((s) => { if (e.target.value) s.over[k] = e.target.value; else delete s.over[k]; }, ["over"])}
         >
           <option value="">As planned</option>
-          {(Object.keys(T) as DayType[]).map((x) => <option key={x} value={x}>{T[x].n}</option>)}
+          {Object.keys(prog.T).map((x) => <option key={x} value={x}>{prog.T[x].n}</option>)}
         </select>
       </div>
       <button
@@ -627,24 +652,26 @@ function TrainView(props: {
 }
 
 function ExerciseItem(props: {
-  e: Exercise; k: string; S: State; dd: Day; isOpen: boolean; toggle: () => void;
+  prog: Program; e: Exercise & { swappedFrom?: string }; k: string; S: State; dd: Day; isOpen: boolean; toggle: () => void;
   placeholders: (e: Exercise, i: number) => [string, string];
   setVal: (id: string, i: number, f: 0 | 1, v: Num) => void;
   logSet: (e: Exercise, i: number) => void;
   startTimer: (sec: number) => void;
+  undoSwap: (fromName: string) => void;
 }) {
-  const { e, k, S, dd, isOpen, toggle, placeholders, setVal, logSet, startTimer } = props;
-  const n = nSets(k, e);
+  const { prog, e, k, S, dd, isOpen, toggle, placeholders, setVal, logSet, startTimer, undoSwap } = props;
+  const n = nSets(prog, k, e);
   const top = parseInt(e.reps.split("–")[1]);
   const L = lastFor(S, e.id, k);
   const rows = dd.sets[e.id] || [];
-  const add = top > 0 && L && L.s.length >= n && L.s.every((r) => +r[1] >= top);
-  const fin = exDone(S, k, e);
+  const add = !e.field && top > 0 && L && L.s.length >= n && L.s.every((r) => +r[1] >= top);
+  const fin = exDone(S, prog, k, e);
   const color = { "--c": `var(--${e.g as Group})` } as React.CSSProperties;
+  const fieldItem = e.field ? dd.fw?.items.find((x) => e.id === x.id || e.id.startsWith(x.id + "_")) : undefined;
 
   let load: React.ReactNode = null;
   if (e.pct) {
-    const dl = deload(k) ? 10 : 0;
+    const dl = prog.deload(k) ? 10 : 0;
     const lo = e.pct[1] - dl, hi = e.pct[2] - dl, m = effMax(S, e.pct[0]);
     load = (
       <div className="load">
@@ -660,18 +687,25 @@ function ExerciseItem(props: {
   return (
     <div className={"it" + (isOpen ? " open" : "")} data-x={e.id} style={color}>
       <button type="button" className="ith" aria-expanded={isOpen} onClick={toggle}>
-        <span className="ic"><Dumbbell /><span className="lt">{e.g}</span></span>
+        <span className="ic">{e.field ? <Cone /> : <Dumbbell />}<span className="lt">{e.g}</span></span>
         <span>
           <div className="nm">{e.name}</div>
-          <div className="rx">{n} x {e.reps}</div>
+          <div className="rx">{n} x {e.reps}{e.swappedFrom ? " · swapped" : ""}</div>
         </span>
         <span className={"dn" + (fin ? " on" : "")} aria-label={fin ? "Done" : "Not done"} />
       </button>
       {isOpen && (
         <div className="body">
-          <a className="vid" href={ytSearch(e.name.replace(/\s*\(.*?\)|:.*$/g, "") + " exercise form")} target="_blank" rel="noopener noreferrer">
-            <Play />Watch how to do it
-          </a>
+          {e.field ? (
+            <DrillInfo item={fieldItem || { id: e.id, name: e.name }} />
+          ) : (
+            <a className="vid" href={ytSearch(e.name.replace(/\s*\(.*?\)|:.*$/g, "") + " exercise form")} target="_blank" rel="noopener noreferrer">
+              <Play />Watch how to do it
+            </a>
+          )}
+          {e.swappedFrom && (
+            <div className="meta">Swapped by the trainer (was {e.swappedFrom}). <button type="button" className="link" onClick={() => undoSwap(e.swappedFrom!)}>Undo</button></div>
+          )}
           {load}
           <div className="meta">
             {e.rest ? `Rest ${Math.floor(e.rest / 60)}:${pad(e.rest % 60)}` : "No rest, go straight to the next one"}
@@ -680,15 +714,15 @@ function ExerciseItem(props: {
           <div className="last">
             {L ? (
               <>
-                Last ({fmtD(L.k)}): {L.s.map((r) => (r[0] || "–") + "×" + (r[1] || "–")).join(", ")}
+                Last ({fmtD(L.k)}): {L.s.map((r) => (e.field ? "" : (r[0] || "–") + "×") + (r[1] || "–")).join(", ")}
                 {add && <> · <span className="go">add weight</span></>}
               </>
             ) : (
               <span className="small">No log yet.</span>
             )}
           </div>
-          <div className="sets">
-            <span className="h">Set</span><span className="h">lb</span><span className="h">Reps</span><span />
+          <div className={"sets" + (e.field ? " fieldsets" : "")}>
+            <span className="h">Set</span>{!e.field && <span className="h">lb</span>}<span className="h">{e.field ? "Reps / time" : "Reps"}</span><span />
             {Array.from({ length: n }, (_, i) => {
               const r = rows[i] || (["", "", 0] as SetRow);
               const ok = rowDone(r);
@@ -696,7 +730,7 @@ function ExerciseItem(props: {
               return (
                 <Fragment key={i}>
                   <span className="sn">{i + 1}</span>
-                  <NumInput className={ok ? "ok" : ""} inputMode="decimal" step="2.5" value={r[0]} placeholder={pw} aria-label={`${e.name} set ${i + 1} weight`} onValue={(v) => setVal(e.id, i, 0, v)} />
+                  {!e.field && <NumInput className={ok ? "ok" : ""} inputMode="decimal" step="2.5" value={r[0]} placeholder={pw} aria-label={`${e.name} set ${i + 1} weight`} onValue={(v) => setVal(e.id, i, 0, v)} />}
                   <NumInput className={ok ? "ok" : ""} inputMode="numeric" value={r[1]} placeholder={pr} aria-label={`${e.name} set ${i + 1} reps`} onValue={(v) => setVal(e.id, i, 1, v)} />
                   <button type="button" className={"ck" + (ok ? " on" : "")} aria-label={`${ok ? "Undo" : "Log"} set ${i + 1}`} onClick={() => logSet(e, i)}>✓</button>
                 </Fragment>
@@ -713,7 +747,7 @@ function ExerciseItem(props: {
 /* ------------------------------------------------------------------ */
 /* Maxes & PRs                                                         */
 
-function MaxesView({ S, commit }: { S: State; commit: Commit }) {
+function MaxesView({ prog, S, commit }: { prog: Program; S: State; commit: Commit }) {
   const best: Record<string, { e: number; w: number; r: number; k: string }> = {};
   for (const k in S.days) for (const id in S.days[k].sets || {}) {
     if (id === "speedbench") continue;
@@ -739,7 +773,7 @@ function MaxesView({ S, commit }: { S: State; commit: Commit }) {
         <table>
           <thead><tr><th>Lift</th><th className="n">From logs</th><th className="n">Your max</th><th className="n">85%</th></tr></thead>
           <tbody>
-            {KEY_LIFTS.map(([id, n]) => {
+            {prog.keyLifts.map(([id, n]) => {
               const e = est(S, id), m = effMax(S, id);
               return (
                 <tr key={id}>
@@ -771,7 +805,7 @@ function MaxesView({ S, commit }: { S: State; commit: Commit }) {
             <thead><tr><th>Exercise</th><th className="n">Best set</th><th className="n">Date</th></tr></thead>
             <tbody>
               {ids.map((id) => (
-                <tr key={id}><td>{NAMES[id] || id}</td><td className="n">{best[id].w} × {best[id].r}</td><td className="n">{fmtD(best[id].k)}</td></tr>
+                <tr key={id}><td>{NAMES[id] || LIB_BY_ID[id]?.name || id}</td><td className="n">{best[id].w} × {best[id].r}</td><td className="n">{fmtD(best[id].k)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -786,17 +820,18 @@ function MaxesView({ S, commit }: { S: State; commit: Commit }) {
 /* ------------------------------------------------------------------ */
 /* Progress: weekly summary + weigh-ins                                */
 
-function WeekSummary({ S, today }: { S: State; today: string }) {
-  const ref = DATES.includes(today) ? today : FIRST;
+function WeekSummary({ prog, S, today }: { prog: Program; S: State; today: string }) {
+  const ref = prog.dates.includes(today) ? today : prog.first;
   const wk = weekOf(ref), start = wk[0];
-  let planned = 0, done = 0, vol = 0;
+  let planned = 0, done = 0, vol = 0, field = 0;
   const rpes: number[] = [];
   const hit = new Set<string>();
   for (const k of wk) {
-    if (!DATES.includes(k)) continue;
-    const pt = plan(k, S.over).t;
-    if (exFor(k, pt)) planned++;
     const dd = S.days[k];
+    if (dd?.fw) field++;
+    if (!prog.dates.includes(k)) continue;
+    const pt = prog.plan(k, S.over).t;
+    if (prog.exFor(k, pt)) planned++;
     if (!dd) continue;
     if (dd.chk?.done) done++;
     if (+(dd.chk?.rpe || 0)) rpes.push(+(dd.chk.rpe || 0));
@@ -820,6 +855,7 @@ function WeekSummary({ S, today }: { S: State; today: string }) {
         <div className="tile"><b>{vol.toLocaleString("en-US")}</b><span>lb lifted (weight × reps)</span></div>
         <div className="tile"><b>{hit.size}</b><span>PRs hit</span></div>
         <div className="tile"><b>{rpes.length ? (rpes.reduce((x, y) => x + y, 0) / rpes.length).toFixed(1) : "–"}</b><span>average effort (1–10)</span></div>
+        <div className="tile"><b>{field}</b><span>field days</span></div>
       </div>
     </div>
   );
@@ -875,18 +911,18 @@ function WeightChart({ S }: { S: State }) {
   );
 }
 
-function ProgressView({ S, today, commit, setStatus }: { S: State; today: string; commit: Commit; setStatus: (s: string) => void }) {
+function ProgressView({ prog, S, today, commit, setStatus }: { prog: Program; S: State; today: string; commit: Commit; setStatus: (s: string) => void }) {
   const [wdate, setWdate] = useState(today);
   const [wlb, setWlb] = useState("");
   const ks = Object.keys(S.weights).filter((k) => +S.weights[k] > 0).sort();
   const wk: Record<string, number[]> = {};
   ks.forEach((k) => { const m = monday(k); (wk[m] = wk[m] || []).push(+S.weights[k]); });
   const W = Object.keys(wk).sort().map((m) => ({ m, avg: wk[m].reduce((a, b) => a + b, 0) / wk[m].length, n: wk[m].length }));
-  const Pn = phase(today || FIRST);
+  const Pn = prog.phase(today || prog.first);
 
   let msg: React.ReactNode = "Log a few mornings this week to get your first weekly average.";
   if (W.length >= 2) {
-    const ch = W[W.length - 1].avg - W[W.length - 2].avg, P = phase(W[W.length - 1].m);
+    const ch = W[W.length - 1].avg - W[W.length - 2].avg, P = prog.phase(W[W.length - 1].m);
     msg = <>This week vs last: <b>{ch > 0 ? "+" : ""}{ch.toFixed(1)} lb</b>. Target in {P.name}: {P.tgt}. {ch < P.rate[0] ? P.lo : ch > P.rate[1] ? P.hi : "On track."}</>;
   } else if (W.length === 1) {
     msg = <>This week&apos;s average: <b>{W[0].avg.toFixed(1)} lb</b>. Next week you&apos;ll see the trend.</>;
@@ -897,7 +933,7 @@ function ProgressView({ S, today, commit, setStatus }: { S: State; today: string
   return (
     <section>
       <div className="hero"><h1>This week</h1></div>
-      <WeekSummary S={S} today={today} />
+      <WeekSummary prog={prog} S={S} today={today} />
       <div className="hero" style={{ marginTop: 10 }}>
         <div className="kicker">Now: {Pn.name} · target: {Pn.tgt}</div>
         <h1>Weigh-ins</h1>
@@ -943,8 +979,9 @@ function ProgressView({ S, today, commit, setStatus }: { S: State; today: string
 /* ------------------------------------------------------------------ */
 /* Fuel                                                                */
 
-function FuelView({ S, sel: k, today, commit }: { S: State; sel: string; today: string; commit: Commit }) {
-  const d = parse(k), dd = S.days[k] || emptyDay(), P = phase(k);
+function FuelView({ prog, S, sel: k, today, commit }: { prog: Program; S: State; sel: string; today: string; commit: Commit }) {
+  const d = parse(k), dd = S.days[k] || emptyDay(), P = prog.phase(k);
+  const protein = P.protein || "~190 g";
   return (
     <section>
       <div className="hero">
@@ -953,7 +990,7 @@ function FuelView({ S, sel: k, today, commit }: { S: State; sel: string; today: 
       </div>
       <div className="tiles">
         <div className="tile"><b>{P.kcal}</b><span>calories a day. {P.kn}</span></div>
-        <div className="tile"><b>~190 g</b><span>protein a day, every phase</span></div>
+        <div className="tile"><b>{protein}</b><span>protein a day, every phase</span></div>
         <div className="tile"><b>30–50%</b><span>of calories from carbs. More on heavy and speed days</span></div>
         <div className="tile"><b>Cardio</b><span>{P.cardio}</span></div>
       </div>
@@ -962,11 +999,14 @@ function FuelView({ S, sel: k, today, commit }: { S: State; sel: string; today: 
         {CHECKS.map(([id, l, s]) => (
           <label className="chk" key={id}>
             <input type="checkbox" checked={!!dd.chk[id]} onChange={(e) => commit((st) => { dayOf(st, k).chk[id] = e.target.checked; }, ["d-" + k])} />
-            <span>{l}{s && <small>{s}</small>}</span>
+            <span>{id === "protein" ? `Hit ${protein} protein` : l}{s && <small>{s}</small>}</span>
           </label>
         ))}
       </div>
-      <h2>Supplements</h2>
+
+      <Meals S={S} commit={commit} P={P} />
+
+      <h2 style={{ marginTop: 18 }}>Supplements</h2>
       <table>
         <thead><tr><th>What</th><th>Dose</th><th>When</th></tr></thead>
         <tbody>
@@ -990,28 +1030,52 @@ function FuelView({ S, sel: k, today, commit }: { S: State; sel: string; today: 
 }
 
 /* ------------------------------------------------------------------ */
-/* Plan: phases, you-are-here, goals, deloads                          */
+/* Plan: which plan, phases, you-are-here, goals, deloads              */
 
-function PlanView({ S, today, commit }: { S: State; today: string; commit: Commit }) {
-  const ref = DATES.includes(today) ? today : FIRST;
-  const P = phase(ref), i = PH.indexOf(P), nx = PH[i + 1];
+function PlanView({ prog, S, today, commit, openBuild }: { prog: Program; S: State; today: string; commit: Commit; openBuild: (m: "build" | "adjust") => void }) {
+  const ref = prog.dates.includes(today) ? today : prog.first;
+  const P = prog.phase(ref), i = prog.phases.indexOf(P), nx = prog.phases[i + 1];
   const left = Math.round((parse(P.to).getTime() - parse(ref).getTime()) / 864e5) + 1;
   const span = (parse(P.to).getTime() - parse(P.from).getTime()) / 864e5 + 1;
   const [gph, setGph] = useState(P.id);
   const g = S.goals[gph] || {};
+  const goalLifts: [string, string][] = [...prog.keyLifts, ["bw", "Body weight"]];
+  const [showAi, setShowAi] = useState(false);
 
   return (
     <section>
       <div className="hero">
-        <div className="kicker">Upper/Lower · 4 days a week · Dec → July</div>
+        <div className="kicker">{prog.kicker}</div>
         <h1>The plan</h1>
       </div>
+
+      <div className="note">
+        <h3>Which plan</h3>
+        <div className="seg" style={{ marginTop: 8 }}>
+          <button type="button" className={prog.id === "original" ? "on" : ""} onClick={() => commit((s) => { s.settings.active = "original"; }, ["settings"])}>Dec → July plan</button>
+          <button type="button" className={prog.id === "ai" ? "on" : ""} disabled={!S.aiPlan} onClick={() => commit((s) => { s.settings.active = "ai"; }, ["settings"])}>{S.aiPlan ? "AI plan" : "AI plan (none yet)"}</button>
+        </div>
+        <p className="small">Your logs, maxes and weigh-ins stay the same whichever plan you run.</p>
+        {S.aiPlan ? (
+          <>
+            <div className="row">
+              <button type="button" style={{ flex: 1 }} onClick={() => setShowAi(!showAi)}>{showAi ? "Hide" : "View"} AI plan</button>
+              <button type="button" style={{ flex: 1 }} onClick={() => openBuild("adjust")}>Change / rebuild</button>
+            </div>
+            {showAi && <div style={{ marginTop: 10 }}><PlanPreview g={S.aiPlan} /></div>}
+            <button type="button" className="link" style={{ marginTop: 10 }} onClick={() => { if (confirm("Delete the AI plan? Your logs stay.")) commit((s) => { s.aiPlan = null; s.settings.active = "original"; }, ["aiPlan", "settings"]); }}>Delete AI plan</button>
+          </>
+        ) : (
+          <button type="button" className="pri" style={{ width: "100%", minHeight: 48 }} onClick={() => openBuild("build")}>Build my plan with the AI coach</button>
+        )}
+      </div>
+
       <div className="note">
         <h3>Phases</h3>
         <table>
           <thead><tr><th>When</th><th>Phase</th><th>Food</th></tr></thead>
           <tbody>
-            {PH.map((x, j) => (
+            {prog.phases.map((x, j) => (
               <tr key={x.id} className={j === i ? "cur" : ""}>
                 <td>{x.when}</td>
                 <td><b>{x.name}</b><br /><span className="small">{x.goal}</span></td>
@@ -1027,9 +1091,9 @@ function PlanView({ S, today, commit }: { S: State; today: string; commit: Commi
         <div className="here">
           <span className="dotlive" />
           <div>
-            <div className="small">You are here{today < FIRST ? " (starts soon)" : ""}</div>
+            <div className="small">You are here{today < prog.first ? " (starts soon)" : ""}</div>
             <h2>{P.name} · {left} day{left === 1 ? "" : "s"} left</h2>
-            <div className="small" style={{ fontSize: 14 }}>{nx ? `${nx.name} starts ${fmtD(nx.from)}` : "Last phase: peak by July 31"}</div>
+            <div className="small" style={{ fontSize: 14 }}>{nx ? `${nx.name} starts ${fmtD(nx.from)}` : `Last phase: peak by ${fmtD(prog.last)}`}</div>
           </div>
         </div>
         <div className="pb" style={{ marginTop: 12 }}>
@@ -1040,12 +1104,12 @@ function PlanView({ S, today, commit }: { S: State; today: string; commit: Commi
       <div className="note">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h3>Phase goals</h3>
-          <select aria-label="Phase" style={{ minHeight: 36 }} value={gph} onChange={(e) => setGph(e.target.value)}>
-            {PH.map((x) => <option key={x.id} value={x.id}>{x.name} (end of {x.when.split("–").pop()})</option>)}
+          <select aria-label="Phase" style={{ minHeight: 36 }} value={prog.phases.some((x) => x.id === gph) ? gph : P.id} onChange={(e) => setGph(e.target.value)}>
+            {prog.phases.map((x) => <option key={x.id} value={x.id}>{x.name} (end of {x.when.split("–").pop()})</option>)}
           </select>
         </div>
         <p className="small" style={{ margin: "4px 0 10px" }}>Set a target for the end of the phase. &quot;Now&quot; comes from your logs and weigh-ins.</p>
-        {GOAL_LIFTS.map(([id, n]) => {
+        {goalLifts.map(([id, n]) => {
           const now = id === "bw" ? latestBW(S) : effMax(S, id), t = +g[id] || 0;
           let pc = 0;
           if (t && now) pc = id === "bw" ? Math.max(0, Math.min(100, 100 - (Math.abs(t - now) / Math.max(1, Math.abs(t - 209))) * 100)) : Math.min(100, (now / t) * 100);
@@ -1082,10 +1146,10 @@ function PlanView({ S, today, commit }: { S: State; today: string; commit: Commi
         <p className="small" style={{ margin: "4px 0 8px" }}>Last week of each phase: 1 set less and ~10% lighter, so you start the next phase fresh. The app does this for you.</p>
         <table>
           <tbody>
-            {DELOAD.map(([a, b, n]) => (
+            {prog.deloads.map(([a, b, n]) => (
               <tr key={a} className={ref >= a && ref <= b ? "cur" : ""}><td>{fmtD(a)}–{fmtD(b)}</td><td>End of {n}</td></tr>
             ))}
-            <tr className={ref >= PEAK[0] ? "cur" : ""}><td>{fmtD(PEAK[0])}–{fmtD(PEAK[1])}</td><td>Peak week: test your maxes</td></tr>
+            <tr className={ref >= prog.peak[0] ? "cur" : ""}><td>{fmtD(prog.peak[0])}–{fmtD(prog.peak[1])}</td><td>Peak week: test your maxes</td></tr>
           </tbody>
         </table>
       </div>

@@ -2,7 +2,7 @@
 // - Pages: try the network first, fall back to the last saved copy when offline.
 // - Built files (/_next/static, icons, fonts): served from cache once downloaded.
 // - Never touches /api, sign-in, or other websites.
-const CACHE = "repiq-v2";
+const CACHE = "repiq-v3";
 const PRECACHE = ["/", "/weight-room", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

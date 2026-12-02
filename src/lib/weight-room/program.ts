@@ -2,8 +2,10 @@
 // Ported 1:1 from Jayden's standalone lift-plan app (weight-room-app.html).
 // To change exercises, sets, reps or phases, edit the data in this file.
 
-export type DayType = "UA" | "LA" | "UB" | "LB" | "R" | "W";
-export type Group = "P" | "A" | "B" | "C" | "D" | "E" | "F";
+/** Session key: UA/LA/UB/LB in your plan, S1–S6 in an AI plan, R rest, W walk. */
+export type DayType = string;
+/** Block letter. Lifts: P power, A main, B–D accessory, E shoulder, F core. Field: W warm-up, S speed, Q agility, X position, K conditioning, Z cool-down. */
+export type Group = "P" | "A" | "B" | "C" | "D" | "E" | "F" | "N" | "W" | "S" | "Q" | "X" | "K" | "Z";
 
 export type Exercise = {
   id: string;
@@ -14,11 +16,12 @@ export type Exercise = {
   tip: string;
   g: Group; // block letter (shown as the coloured badge)
   pct?: [lift: string, lo: number, hi: number]; // % of max for heavy days
+  field?: boolean; // field drill: log reps/time only, no weight
 };
 
 type Row = [string, string, number, string, number, string, Group, ([string, number, number] | undefined)?];
 
-export const T: Record<DayType, { n: string; c: string }> = {
+export const T: Record<string, { n: string; c: string }> = {
   UA: { n: "Upper A", c: "up" },
   LA: { n: "Lower A", c: "lo" },
   UB: { n: "Upper B", c: "up" },
@@ -91,8 +94,12 @@ export type Phase = {
   rate: [number, number];
   lo: string;
   hi: string;
+  protein?: string;
   ex: Record<"UA" | "LA" | "UB" | "LB", Exercise[]>;
 };
+
+/** What the Plan and Fuel tabs need to know about a phase. */
+export type PhaseInfo = Omit<Phase, "ex">;
 
 type RawPhase = Omit<Phase, "ex"> & { ex: Record<"UA" | "LA" | "UB" | "LB", Row[]> };
 
@@ -201,7 +208,7 @@ export const PH: Phase[] = RAW.map((P) => {
     }
     ex[t] = list.map(toEx);
   }
-  return { ...P, ex };
+  return { ...P, protein: "~190 g", ex };
 });
 
 // ---- Dates & schedule ----
@@ -212,18 +219,16 @@ export const DW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const fmtD = (k: string) => { const d = parse(k); return MO[d.getMonth()] + " " + d.getDate(); };
 
-export const DATES: string[] = [];
+const DATES: string[] = [];
 for (let d = new Date(2026, 11, 2); d <= new Date(2027, 6, 31); d.setDate(d.getDate() + 1)) DATES.push(key(d));
-export const FIRST = DATES[0];
-export const LAST = DATES[DATES.length - 1];
 
-export const phase = (k: string) => (k < PH[0].from ? PH[0] : PH.find((p) => k >= p.from && k <= p.to) || PH[PH.length - 1]);
+const phase = (k: string) => (k < PH[0].from ? PH[0] : PH.find((p) => k >= p.from && k <= p.to) || PH[PH.length - 1]);
 
 // Before Dec 14 the heavy top sets are left out (ramp-in).
 const RAMP = "2026-12-14";
-export function exFor(k: string, t: DayType): Exercise[] | undefined {
-  if (t === "R" || t === "W") return undefined;
-  const list = phase(k).ex[t];
+function exFor(k: string, t: DayType): Exercise[] | undefined {
+  if (!["UA", "LA", "UB", "LB"].includes(t)) return undefined;
+  const list = phase(k).ex[t as "UA" | "LA" | "UB" | "LB"];
   return k >= RAMP ? list : list.filter((e) => !e.id.endsWith("top"));
 }
 
@@ -236,22 +241,22 @@ const FIXED: Record<string, DayType> = {
 // Weekly split: Mon Upper A, Wed Lower A, Fri Upper B, Sun Lower B.
 const PAT: Record<number, DayType> = { 0: "LB", 1: "UA", 2: "R", 3: "LA", 4: "R", 5: "UB", 6: "R" };
 
-export function plan(k: string, over: Record<string, DayType>): { t: DayType; moved?: boolean } {
+function plan(k: string, over: Record<string, DayType>): { t: DayType; moved?: boolean } {
   if (over[k]) return { t: over[k], moved: true };
   if (FIXED[k]) return { t: FIXED[k] };
   return { t: PAT[parse(k).getDay()] };
 }
 
-export const finals = (k: string) => k >= "2026-12-11" && k <= "2026-12-19";
-export const DELOAD: [string, string, string][] = [
+const finals = (k: string) => k >= "2026-12-11" && k <= "2026-12-19";
+const DELOAD: [string, string, string][] = [
   ["2026-12-25", "2026-12-31", "Lean out"],
   ["2027-02-22", "2027-02-28", "Build size"],
   ["2027-03-25", "2027-03-31", "Max strength"],
   ["2027-05-25", "2027-05-31", "Strength → power"],
 ];
-export const PEAK: [string, string] = ["2027-07-25", "2027-07-31"];
-export const deload = (k: string) => DELOAD.some(([a, b]) => k >= a && k <= b);
-export const nSets = (k: string, e: Exercise) => Math.max(1, e.sets - (finals(k) || deload(k) ? 1 : 0));
+const PEAK: [string, string] = ["2027-07-25", "2027-07-31"];
+const deload = (k: string) => DELOAD.some(([a, b]) => k >= a && k <= b);
+export const nSets = (P: Program, k: string, e: Exercise) => Math.max(1, e.sets - (P.finals(k) || P.deload(k) ? 1 : 0));
 
 export const monday = (k: string) => { const d = parse(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return key(d); };
 export const weekOf = (k: string) => {
@@ -271,11 +276,10 @@ export const CHECKS: [string, string, string][] = [
 ];
 
 export const BLK: Record<Group, string> = {
-  P: "Power", A: "Main lift", B: "Accessory lift", C: "Accessory lift", D: "Accessory lift", E: "Shoulder health", F: "Core",
+  P: "Power", A: "Main lift", B: "Accessory lift", C: "Accessory lift", D: "Accessory lift", E: "Shoulder health", F: "Core", N: "Neck",
+  W: "Warm-up", S: "Speed", Q: "Agility", X: "Position drills", K: "Conditioning", Z: "Cool-down",
 };
 
-export const KEY_LIFTS: [string, string][] = [["bench", "Bench press"], ["squat", "Squat"], ["frontsquat", "Front squat"]];
-export const GOAL_LIFTS: [string, string][] = [["bench", "Bench press"], ["squat", "Squat"], ["frontsquat", "Front squat"], ["bw", "Body weight"]];
 
 export const baseOf = (id: string) => (id.endsWith("top") ? id.slice(0, -3) : id);
 export const r5 = (x: number) => Math.round(x / 5) * 5;
@@ -288,3 +292,48 @@ for (const P of PH) for (const t of ["UA", "LA", "UB", "LB"] as const) for (cons
   const b = baseOf(e.id);
   NAMES[b] = NAMES[b] || e.name.replace(/:.*$/, "");
 }
+
+/* ------------------------------------------------------------------ */
+/* Program: everything the Weight Room screens need from a plan.       */
+/* Your hand-made Dec–Jul plan is ORIGINAL; an AI plan is built in      */
+/* generated.ts.                                                        */
+
+export type Program = {
+  id: string;
+  name: string;
+  kicker: string;
+  dates: string[];
+  first: string;
+  last: string;
+  T: Record<string, { n: string; c: string }>;
+  phases: PhaseInfo[];
+  phase(k: string): PhaseInfo;
+  plan(k: string, over: Record<string, DayType>): { t: DayType; moved?: boolean };
+  exFor(k: string, t: DayType): Exercise[] | undefined;
+  deload(k: string): boolean;
+  finals(k: string): boolean;
+  deloads: [string, string, string][];
+  peak: [string, string];
+  keyLifts: [string, string][];
+  minutes(k: string, t: DayType): string;
+};
+
+export const ORIGINAL: Program = {
+  id: "original",
+  name: "Your Dec → July plan",
+  kicker: "Upper/Lower · 4 days a week · Dec → July",
+  dates: DATES,
+  first: DATES[0],
+  last: DATES[DATES.length - 1],
+  T,
+  phases: PH,
+  phase,
+  plan,
+  exFor,
+  deload,
+  finals,
+  deloads: DELOAD,
+  peak: PEAK,
+  keyLifts: [["bench", "Bench press"], ["squat", "Squat"], ["frontsquat", "Front squat"]],
+  minutes: (k) => (finals(k) ? "45–60 min" : "60–75 min"),
+};

@@ -1,21 +1,79 @@
 // Weight Room data: lives in the browser (localStorage), one namespace per user.
-import { type DayType, type Exercise, baseOf, nSets, r5 } from "./program";
+import { type DayType, type Exercise, type Program, baseOf, nSets, r5 } from "./program";
+import type { FieldWorkout } from "./field";
+import type { GenPlan } from "./generated";
 
 export type Num = number | "";
 export type SetRow = [w: Num, r: Num, done: 0 | 1];
 export type Day = {
   sets: Record<string, SetRow[]>;
   chk: { [k: string]: boolean | number | string | undefined; rpe?: number; note?: string; done?: boolean };
+  /** physio swaps for this day: exercise id → replacement library id */
+  sw?: Record<string, string>;
+  /** field workout done this day (a copy, so later edits don't change history) */
+  fw?: FieldWorkout;
 };
+
+export type Profile = {
+  position?: string;
+  level?: string;
+  age?: number;
+  height?: string;
+  weight?: number;
+  trainingAge?: string;
+  goals?: string[];
+  days?: number;
+  equipment?: string;
+  injuries?: string;
+  start?: string;
+  weeks?: number;
+};
+
+export type MealPrefs = {
+  likes?: string;
+  avoid?: string;
+  budget?: string;
+  kitchen?: string;
+  meals?: number;
+  days?: number;
+};
+
+export type Meal = { name: string; when?: string; items: string[]; kcal?: number; protein?: number; prep?: string };
+export type MealPlan = {
+  created: string;
+  phase: string;
+  kcal: number;
+  protein: number;
+  days: { label: string; meals: Meal[] }[];
+  groceries: { section: string; items: { name: string; qty?: string }[] }[];
+  tips: string[];
+  got?: Record<string, boolean>;
+};
+
+export type ChatMsg = { role: "user" | "coach"; text: string; flag?: boolean; swaps?: { from: string; to: string; why: string }[]; extra?: { id: string; dose: string }[] };
+
 export type State = {
   days: Record<string, Day>;
   weights: Record<string, number>;
   over: Record<string, DayType>;
   maxes: Record<string, number>;
   goals: Record<string, Record<string, number>>;
+  settings: { active?: "original" | "ai"; position?: string };
+  profile: Profile;
+  aiPlan: GenPlan | null;
+  meals: MealPlan | null;
+  mealPrefs: MealPrefs;
+  field: FieldWorkout[];
+  chat: ChatMsg[];
 };
 
-export const emptyState = (): State => ({ days: {}, weights: {}, over: {}, maxes: {}, goals: {} });
+const KEYS = ["weights", "over", "maxes", "goals", "settings", "profile", "aiPlan", "meals", "mealPrefs", "field", "chat"] as const;
+type Key = (typeof KEYS)[number];
+
+export const emptyState = (): State => ({
+  days: {}, weights: {}, over: {}, maxes: {}, goals: {}, settings: {}, profile: {},
+  aiPlan: null, meals: null, mealPrefs: {}, field: [], chat: [],
+});
 export const emptyDay = (): Day => ({ sets: {}, chk: {} });
 
 const PREFIX = "repiq:wr:v1:";
@@ -29,12 +87,9 @@ export function loadState(ns: string): State {
       if (!k || !k.startsWith(p)) continue;
       const id = k.slice(p.length);
       const v = JSON.parse(localStorage.getItem(k) || "null");
-      if (!v) continue;
-      if (id === "goals") S.goals = v;
-      else if (id === "maxes") S.maxes = v;
-      else if (id === "weights") S.weights = v;
-      else if (id === "over") S.over = v;
-      else if (id.startsWith("d-")) S.days[id.slice(2)] = { sets: v.sets || {}, chk: v.chk || {} };
+      if (v == null) continue;
+      if (id.startsWith("d-")) S.days[id.slice(2)] = { sets: v.sets || {}, chk: v.chk || {}, sw: v.sw, fw: v.fw };
+      else if ((KEYS as readonly string[]).includes(id)) (S as Record<Key, unknown>)[id as Key] = v;
     }
   } catch {
     /* storage blocked (private mode) — start empty */
@@ -42,16 +97,11 @@ export function loadState(ns: string): State {
   return S;
 }
 
-/** Save one piece of state. id = "goals" | "maxes" | "weights" | "over" | "d-YYYY-MM-DD". Returns false if it failed. */
+/** Save one piece of state ("weights", "profile", … or "d-YYYY-MM-DD"). Returns false if it failed. */
 export function saveKey(ns: string, S: State, id: string): boolean {
-  let body: unknown;
-  if (id === "goals") body = S.goals;
-  else if (id === "maxes") body = S.maxes;
-  else if (id === "weights") body = S.weights;
-  else if (id === "over") body = S.over;
-  else body = S.days[id.slice(2)] || emptyDay();
+  const body = id.startsWith("d-") ? S.days[id.slice(2)] || emptyDay() : (S as Record<string, unknown>)[id];
   try {
-    localStorage.setItem(PREFIX + ns + ":" + id, JSON.stringify(body));
+    localStorage.setItem(PREFIX + ns + ":" + id, JSON.stringify(body ?? null));
     return true;
   } catch {
     return false;
@@ -62,10 +112,10 @@ export function saveKey(ns: string, S: State, id: string): boolean {
 
 export const rowDone = (r?: SetRow) => !!(r && (r[2] || (r[0] !== "" && r[0] != null && r[1] !== "" && r[1] != null)));
 
-export function exDone(S: State, k: string, e: Exercise) {
+export function exDone(S: State, P: Program, k: string, e: Exercise) {
   const rows = S.days[k]?.sets[e.id] || [];
   let c = 0;
-  const n = nSets(k, e);
+  const n = nSets(P, k, e);
   for (let i = 0; i < n; i++) if (rowDone(rows[i])) c++;
   return c >= n;
 }
@@ -119,3 +169,5 @@ export function latestBW(S: State) {
   const v = ks.filter((k) => toT(k) > last - 7 * 864e5).map((k) => +S.weights[k]);
   return Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10;
 }
+
+export const uid = () => Math.random().toString(36).slice(2, 10);
