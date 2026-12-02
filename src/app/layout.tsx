@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Semi_Condensed, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "./nav";
 import { RegisterSW } from "./register-sw";
@@ -8,6 +8,15 @@ import { RegisterSW } from "./register-sw";
 const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist",
+  display: "swap",
+});
+
+// Logo wordmark only: sporty slanted font that matches the Blade R.
+const logoFont = Barlow_Semi_Condensed({
+  subsets: ["latin"],
+  weight: ["800"],
+  style: ["italic"],
+  variable: "--font-logo",
   display: "swap",
 });
 
@@ -38,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${logoFont.variable}`}>
       <body className="bg-bg text-ink min-h-screen antialiased">
         <Nav />
         {children}

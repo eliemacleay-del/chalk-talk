@@ -8,7 +8,7 @@ import { type Lang, NAV, UI } from "@/lib/home-copy";
 /** RepIQ mark: the "Blade R" (our own logo). Uses the current text color. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="-14 -6 124 112" aria-hidden="true">
+    <svg className={className} viewBox="-14 -6 124 112" preserveAspectRatio="none" aria-hidden="true">
       <g transform="skewX(-14) translate(14 0)" fill="currentColor">
         <polygon points="-10,0 65.5,0 65.5,17 12,17" />
         <path d="M64 0a25.5 25.5 0 0 1 0 51H40V34h24a8.5 8.5 0 0 0 0-17z" />
