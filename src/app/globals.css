@@ -570,7 +570,7 @@ html[data-hero-video] .topbar:not(.scrolled) .tb-burger span { background: #fff;
 
 /* logo: condensed Blade R + slanted sporty wordmark */
 .logo { gap: .32em; }
-.logo-mark { width: .98em; height: 1.32em; }
+.logo-mark { width: 1.62em; height: .9em; }
 .logo-word { font-family: var(--font-logo), var(--font-display); font-style: italic; font-weight: 800; letter-spacing: -0.01em; font-size: 1.16em; line-height: 1; }
 .logo-word b { font-weight: 800; }
 /* Why we built it: smaller, lighter statement */

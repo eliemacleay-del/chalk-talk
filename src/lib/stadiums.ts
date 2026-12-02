@@ -24,9 +24,9 @@ export const STADIUMS: Stadium[] = [
 export type HeroClip = { src: string; poster?: string; name?: string; home?: string };
 
 export const HERO_CLIPS: HeroClip[] = [
-  { src: "/video/hero-2270.mp4", poster: "/video/hero-2270.jpg" }, // field at the 50
-  { src: "/video/hero-42545.mp4" }, // night practice
+  { src: "/video/hero-2270.mp4", poster: "/video/hero-2270.jpg" }, // turf at the 20-yard line
+  { src: "/video/hero-42545.mp4" }, // player under the lights
+  { src: "/video/hero-42552.mp4" }, // quarterback throwing at night
   { src: "/video/hero-4262.mp4" }, // stadium aerial
-  { src: "/video/hero-4064.mp4" }, // fireworks
-  { src: "/video/hero-4151.mp4" }, // fireworks
+  { src: "/video/hero-42561.mp4" }, // line play at night
 ];

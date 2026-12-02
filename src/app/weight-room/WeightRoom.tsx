@@ -20,6 +20,7 @@ import FieldView, { DrillInfo } from "./FieldView";
 import BuildPlan, { PlanPreview } from "./BuildPlan";
 import Trainer from "./Trainer";
 import Meals from "./Meals";
+import Sidebar, { type TodayInfo } from "./Sidebar";
 
 type View = "train" | "field" | "progress" | "fuel" | "rules" | "maxes";
 const VIEWS: View[] = ["train", "field", "progress", "fuel", "rules", "maxes"];
@@ -154,8 +155,23 @@ export default function WeightRoom() {
   const pt = plan(prog, S, sel);
   const todayList = [...(sessionList(prog, S, sel, pt) || []), ...(S.days[sel]?.fw ? toExercises(S.days[sel].fw!) : [])];
 
+  // "Today" card in the sidebar (always the real today, whatever day you're looking at)
+  const todayInfo = useMemo<TodayInfo | null>(() => {
+    if (!ready || !today) return null;
+    const k = clampDate(prog, today);
+    const t = prog.plan(k, S.over).t;
+    const list = [...(sessionList(prog, S, k, t) || []), ...(S.days[k]?.fw ? toExercises(S.days[k].fw!) : [])];
+    return {
+      title: prog.exFor(k, t) ? prog.T[t]?.n || "Today's session" : S.days[k]?.fw ? "Field day" : prog.T[t]?.n || "Rest day",
+      phase: prog.phase(k).name,
+      done: list.filter((e) => exDone(S, prog, k, e)).length,
+      total: list.length,
+    };
+  }, [ready, today, prog, S]);
+
   return (
-    <div className="wr">
+    <div className="wr has-side">
+      <Sidebar view={view} today={todayInfo} onBuild={() => setSheet("build")} onTrainer={() => setSheet("trainer")} />
       {showBar && <DateBar prog={prog} sel={sel} today={today} S={S} go={go} />}
       <div className="wrap">
         <div className="status" role="status">{status}</div>
