@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COPY, INSTAGRAM, INSTAGRAM_HANDLE, type Lang, UI } from "@/lib/home-copy";
-import { Faq, HeroVideo, Install, Reveal, ScrollWords, Stepper } from "./home-parts";
+import { Faq, HeroPlays, HeroVideo, Install, Reveal, Stepper } from "./home-parts";
 import { STADIUMS } from "@/lib/stadiums";
 import { Logo } from "./nav";
 
@@ -40,7 +40,7 @@ export default function Home({ lang }: { lang: Lang }) {
       {/* HERO */}
       <section className={"hero" + (clips.length ? " has-video" : "")}>
         <HeroVideo clips={clips} />
-        {!clips.length && <div className="hero-grid" aria-hidden="true" />}
+        {!clips.length && <HeroPlays />}
         <div className="wrap hero-in">
           <div className="hero-copy">
             <span className="badge"><span className="badge-dot" />{c.badge}</span>
@@ -132,11 +132,13 @@ export default function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* ABOUT — lights up word by word as you scroll */}
+      {/* ABOUT — rises into view like the section titles */}
       <section id="about" className="sect">
         <div className="wrap narrow">
-          <Reveal><div className="eyebrow">{c.aboutEyebrow}</div></Reveal>
-          <ScrollWords text={c.about} className="about-text" />
+          <Reveal className="about">
+            <div className="eyebrow">{c.aboutEyebrow}</div>
+            <p className="about-text">{c.about}</p>
+          </Reveal>
         </div>
       </section>
 

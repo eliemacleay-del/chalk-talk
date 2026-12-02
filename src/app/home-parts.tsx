@@ -257,3 +257,45 @@ export function HeroVideo({ clips }: { clips: { src: string; poster?: string; na
     </div>
   );
 }
+
+/* ---------- Living playbook: plays draw themselves behind the hero ---------- */
+type Play = { name: string; o: [number, number][]; x: [number, number][]; routes: string[] };
+const LINE: [number, number][] = [[640, 560], [680, 560], [720, 560], [760, 560], [800, 560]];
+const PLAYS: Play[] = [
+  {
+    name: "Trips Right 92",
+    o: [...LINE, [720, 610], [720, 662], [260, 560], [1000, 560], [1090, 560], [1180, 560]],
+    x: [[260, 420], [1180, 420], [560, 240], [900, 240], [620, 470], [720, 470], [820, 470], [1060, 430]],
+    routes: ["M260 560 V330 H560", "M1000 560 V150", "M1090 560 V420 H1310", "M1180 560 V110", "M720 662 C600 662 520 640 450 560"],
+  },
+  {
+    name: "Mesh",
+    o: [...LINE, [720, 610], [720, 662], [260, 560], [850, 560], [1000, 560], [1180, 560]],
+    x: [[260, 420], [1180, 420], [480, 250], [960, 250], [640, 470], [800, 470], [1000, 430]],
+    routes: ["M260 560 V505 C500 480 900 480 1150 470", "M1180 560 V520 C950 505 520 505 300 512", "M1000 560 V330 L1210 200", "M850 560 V395", "M720 662 C560 662 420 560 420 290"],
+  },
+  {
+    name: "Outside Zone",
+    o: [...LINE, [720, 610], [720, 662], [260, 560], [850, 560], [1180, 560]],
+    x: [[260, 430], [1180, 430], [600, 260], [880, 260], [640, 470], [760, 470], [860, 470], [940, 520]],
+    routes: ["M720 662 C820 652 900 600 960 450 L990 230", "M640 560 l46 -46", "M680 560 l46 -46", "M720 560 l46 -46", "M760 560 l46 -46", "M800 560 l46 -46", "M850 560 l60 -60", "M260 560 V470", "M1180 560 V470", "M720 610 C640 622 560 640 490 600"],
+  },
+];
+
+export function HeroPlays() {
+  return (
+    <div className="plays" aria-hidden="true">
+      <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice">
+        <path className="los" d="M0 585 H1440" />
+        {PLAYS.map((p, pi) => (
+          <g key={p.name} className="play" style={{ ["--g" as string]: `${pi * 9}s` }}>
+            {p.o.map(([x, y], i) => <circle key={"o" + i} className="o" cx={x} cy={y} r={12} />)}
+            {p.x.map(([x, y], i) => <path key={"x" + i} className="x" d={`M${x - 10} ${y - 10} L${x + 10} ${y + 10} M${x + 10} ${y - 10} L${x - 10} ${y + 10}`} />)}
+            {p.routes.map((d, i) => <path key={"r" + i} className="route" d={d} pathLength={1} style={{ ["--d" as string]: `${0.5 + i * 0.25}s` }} />)}
+            <text className="play-name" x="1400" y="790" textAnchor="end">{p.name}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
