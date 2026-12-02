@@ -320,3 +320,38 @@
 .wr .seg { border-radius: 999px; }
 .wr .wd { border-radius: 10px; }
 .wr .sheet .note { border-radius: 16px; }
+
+/* ---------- Geist type + cleaner, modern app look ---------- */
+.wr h1, .wr h2, .wr h3 { font-family: var(--font-display); font-weight: 700; text-transform: none; letter-spacing: -0.03em; line-height: 1.1; }
+.wr h1 { font-size: 32px; }
+.wr h2 { font-size: 22px; }
+.wr h3 { font-size: 18px; }
+.wr .kicker { font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.wr .tile b, .wr .timer b { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.03em; }
+.wr .tile b { font-size: 26px; }
+.wr button.pri { font-family: var(--font-body); font-weight: 600; font-size: 16px; text-transform: none; letter-spacing: -0.01em; }
+/* blocks: light cards with a bold title instead of heavy black bars */
+.wr .blk { border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.wr .blkh { background: #fff; color: var(--ink); }
+.wr .blkh .ttl { font-family: var(--font-body); font-weight: 650; font-size: 16px; letter-spacing: -0.015em; text-transform: none; }
+.wr .blkh .chev { border-color: var(--ink); }
+.wr .blkh .cnt { color: var(--mut); background: var(--card2); padding: 3px 8px; border-radius: 999px; }
+.wr .blkh .cnt.all { color: #15803D; background: rgba(22,163,74,.1); }
+.wr .blk.open { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(10,10,10,.05), 0 14px 34px -14px rgba(0,0,0,.2); }
+.wr .blk.open > .blkh { border-bottom: 1px solid var(--line); }
+/* date bar: clean white with a black pill for the selected day */
+.wr .bar { background: rgba(255,255,255,.9); color: var(--ink); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.wr .bar .nav { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+.wr .bar .datebtn small, .wr .bar .wd, .wr .swipehint { color: var(--mut); }
+.wr .bar .wd b { color: var(--ink); }
+.wr .bar .wd.sel { background: var(--ink); border-color: var(--ink); box-shadow: 0 6px 16px -6px rgba(0,0,0,.4); }
+.wr .bar .wd.sel b, .wr .bar .wd.sel span { color: #fff; }
+.wr .bar .wd i.lift { border-color: var(--ink); }
+.wr .bar .wd.sel i.lift { border-color: #fff; }
+.wr .bar .wd i.off { background: #D4D4D8; }
+@media (hover: hover) { .wr .bar .wd:hover, .wr .bar .nav:hover { box-shadow: 0 0 0 4px rgba(10,10,10,.06); } }
+.wr .tile { border-top-width: 1px; }
+.wr .tag { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 4px 10px; }
+.wr .seg > a, .wr .seg > button { text-transform: none; letter-spacing: -0.01em; font-size: 14.5px; font-weight: 600; }
+.wr .tabs a { text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 600; }
+.wr .sets .h, .wr th, .wr .stat-label { text-transform: none; letter-spacing: 0; font-size: 12px; }

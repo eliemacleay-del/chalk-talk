@@ -9,14 +9,13 @@ import { type Lang, NAV, UI } from "@/lib/home-copy";
 export function Mark({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M10 23V9h7a4.5 4.5 0 0 1 0 9h-7M16 18l6 5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="9" fill="currentColor" />
+      <path d="M11 23V9h6.5a4.3 4.3 0 0 1 0 8.6H11M16.5 17.6l5.5 5.4" fill="none" stroke="var(--mark-fg, #fff)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/* Top bar like a sports site: logo, section links, EN/FR, Open App.
-   On the home page it's see-through over the dark hero and turns white when you scroll. */
+/* Floating glass top bar: logo · section links · EN/FR · Start training. Phones get a menu. */
 export function Nav() {
   const path = usePathname();
   const lang: Lang = path === "/fr" || path.startsWith("/fr/") ? "fr" : "en";
@@ -31,20 +30,20 @@ export function Nav() {
   const t = UI[lang];
 
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 40);
+    const on = () => setScrolled(window.scrollY > 8);
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, [path]);
 
-  // underline the section you're looking at (home page)
+  // highlight the section you're reading (home page)
   useEffect(() => {
     if (!isHome) { setActive(""); return; }
     const els = links.map((l) => document.getElementById(l.id)).filter((x): x is HTMLElement => !!x);
     const io = new IntersectionObserver((es) => {
-      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      const vis = es.filter((e) => e.isIntersecting);
       if (vis[0]) setActive(vis[0].target.id);
-    }, { rootMargin: "-45% 0px -50% 0px" });
+    }, { rootMargin: "-40% 0px -55% 0px" });
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [isHome, links]);
@@ -60,47 +59,50 @@ export function Nav() {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", k); b?.focus(); };
   }, [menu]);
 
-  const dark = isHome && !scrolled && !menu; // white text over the dark hero
+  const href = (id: string) => `${isHome ? "" : home}#${id}`;
 
   return (
     <>
-    <header className={"site-nav" + (dark ? " dark" : " light") + (inApp ? " static" : "")}>
-      <div className="site-nav-in">
-        <Link href={home} className="brand" aria-label="RepIQ home">
-          <Mark className="w-7 h-7" />
-          <span className="display text-[28px] leading-none tracking-[0.04em]">RepIQ</span>
-        </Link>
+      <header className={"topbar" + (scrolled || menu ? " scrolled" : "") + (inApp ? " in-app" : "")}>
+        <div className="topbar-in">
+          <Link href={home} className="brand" aria-label="RepIQ home">
+            <Mark className="w-7 h-7" />
+            <span>RepIQ</span>
+          </Link>
 
-        <nav className="nav-links" aria-label="Sections">
-          {links.map((l) => (
-            <a key={l.id} href={`${isHome ? "" : home}#${l.id}`} className={active === l.id ? "on" : ""}>{l.label}</a>
-          ))}
-        </nav>
+          <nav className="tb-links" aria-label="Sections">
+            {links.map((l) => (
+              <a key={l.id} href={href(l.id)} className={active === l.id ? "on" : ""}>{l.label}</a>
+            ))}
+          </nav>
 
-        <div className="nav-right">
-          <div className="lang" role="group" aria-label="Language">
-            <Link href={path === "/fr" ? "/" : path} className={lang === "en" ? "on" : ""} aria-current={lang === "en" ? "true" : undefined}>EN</Link>
-            <Link href="/fr" className={lang === "fr" ? "on" : ""} aria-current={lang === "fr" ? "true" : undefined}>FR</Link>
+          <div className="tb-right">
+            <div className="tb-lang" role="group" aria-label="Language">
+              <Link href={path === "/fr" ? "/" : path} className={lang === "en" ? "on" : ""} aria-current={lang === "en" ? "true" : undefined}>EN</Link>
+              <Link href="/fr" className={lang === "fr" ? "on" : ""} aria-current={lang === "fr" ? "true" : undefined}>FR</Link>
+            </div>
+            <Link href="/weight-room" className="btn btn-dark btn-sm">{t.start}</Link>
+            <button ref={menuBtn} type="button" className="tb-burger" aria-label={menu ? t.close : t.menu} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+              <span /><span />
+            </button>
           </div>
-          <Link href="/weight-room" className="open-app pill">{t.openApp}</Link>
-          <button ref={menuBtn} type="button" className="burger" aria-label={menu ? t.close : t.menu} aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <span /><span /><span />
-          </button>
         </div>
-      </div>
-
-    </header>
-    {menu && (
-      <div className="mmenu">
-        {links.map((l) => (
-          <a key={l.id} href={`${isHome ? "" : home}#${l.id}`} onClick={() => setMenu(false)}>{l.label}</a>
-        ))}
-        <div className="mmenu-row">
-          <Link href="/upload" onClick={() => setMenu(false)}>Quiz Mode</Link>
-          <Link href="/weight-room" onClick={() => setMenu(false)}>Weight Room</Link>
+      </header>
+      {menu && (
+        <div className="tb-menu">
+          {links.map((l, i) => (
+            <a key={l.id} href={href(l.id)} style={{ animationDelay: `${i * 30}ms` }} onClick={() => setMenu(false)}>{l.label}</a>
+          ))}
+          <div className="tb-menu-row">
+            <Link href="/upload" onClick={() => setMenu(false)}>Quiz Mode</Link>
+            <Link href="/weight-room" onClick={() => setMenu(false)}>Weight Room</Link>
+          </div>
+          <div className="tb-lang big" role="group" aria-label="Language">
+            <Link href={path === "/fr" ? "/" : path} className={lang === "en" ? "on" : ""}>English</Link>
+            <Link href="/fr" className={lang === "fr" ? "on" : ""}>Français</Link>
+          </div>
         </div>
-      </div>
-    )}
+      )}
     </>
   );
 }

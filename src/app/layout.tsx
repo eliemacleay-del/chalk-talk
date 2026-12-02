@@ -1,34 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Bebas_Neue, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "./nav";
 import { RegisterSW } from "./register-sw";
 
-const barlow = Barlow_Condensed({
+// Geist: crisp, modern sans for the whole app (headlines + text).
+const geist = Geist({
   subsets: ["latin"],
-  weight: ["700", "800", "900"],
-  style: ["normal", "italic"],
-  variable: "--font-barlow",
+  variable: "--font-geist",
   display: "swap",
 });
 
-const bebas = Bebas_Neue({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-bebas",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
-  variable: "--font-inter",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "RepIQ — Get Your Reps In",
-  description: "AI-built quizzes from your playbook. Built by a player, for players.",
+  description: "Learn the playbook, train smarter and fuel right. The football app built by players.",
   applicationName: "RepIQ",
   appleWebApp: { capable: true, title: "RepIQ", statusBarStyle: "black" },
   icons: {
@@ -47,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${barlow.variable} ${bebas.variable} ${inter.variable}`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body className="bg-bg text-ink min-h-screen antialiased">
         <Nav />
         {children}

@@ -2,61 +2,127 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Fades + slides its content in when it scrolls into view. */
-export function Reveal({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
+/** Runs once when the element scrolls into view. */
+function useInView<T extends HTMLElement>(threshold = 0.25) {
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (!("IntersectionObserver" in window)) { setShown(true); return; }
+    if (!("IntersectionObserver" in window)) { setInView(true); return; }
     const io = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) { setShown(true); io.disconnect(); }
-    }, { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+      if (es.some((e) => e.isIntersecting)) { setInView(true); io.disconnect(); }
+    }, { threshold, rootMargin: "0px 0px -6% 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [threshold]);
+  return [ref, inView] as const;
+}
+
+/**
+ * Scroll-in transitions (all GPU-friendly: transform, opacity, clip-path).
+ *  - "wipe":  card opens upward from the bottom edge (rooms)
+ *  - "focus": tile sharpens from small + soft blur (features)
+ *  - "lift":  text rises out of a mask (headings)
+ * Children with the class "stagger" get delayed one after another.
+ */
+export function Reveal({ children, variant = "lift", className = "", as: Tag = "div" }: {
+  children: React.ReactNode; variant?: "wipe" | "focus" | "lift"; className?: string; as?: "div" | "ul" | "section";
+}) {
+  const [ref, inView] = useInView<HTMLDivElement>(0.18);
+  // once the entrance is finished, drop the stagger delays so hover feels instant
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!inView) return;
+    const t = setTimeout(() => setSettled(true), 1700);
+    return () => clearTimeout(t);
+  }, [inView]);
   return (
-    <div ref={ref} className={"reveal" + (shown ? " in" : "") + (className ? " " + className : "")} style={{ transitionDelay: shown ? `${delay}ms` : undefined }}>
+    <Tag ref={ref as never} className={`rv rv-${variant}${inView ? " in" : ""}${settled ? " settled" : ""}${className ? " " + className : ""}`}>
       {children}
-    </div>
+    </Tag>
   );
 }
 
-/** Numbered FAQ: hover pops the question, click the row or the + to show the answer. */
+/** Statement that lights up word by word as you scroll through it. One CSS variable per frame = smooth. */
+export function ScrollWords({ text, className = "" }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const words = text.split(" ");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.style.setProperty("--p", "1"); return; }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // starts lighting when the top reaches 85% of the screen, done when the bottom reaches 45%
+      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.4)));
+      el.style.setProperty("--p", p.toFixed(3));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, []);
+  return (
+    <p ref={ref} className={"scroll-words " + className} style={{ ["--n" as string]: words.length }} aria-label={text}>
+      {words.map((w, i) => (
+        <span key={i} aria-hidden="true" style={{ ["--i" as string]: i }}>{w} </span>
+      ))}
+    </p>
+  );
+}
+
+/** Steps with a line that draws across as they come into view. */
+export function Stepper({ steps }: { steps: { label: string; body: string }[] }) {
+  const [ref, inView] = useInView<HTMLOListElement>(0.3);
+  return (
+    <ol ref={ref} className={"stepper" + (inView ? " in" : "")}>
+      <span className="stepper-line" aria-hidden="true"><i /></span>
+      {steps.map((s, i) => (
+        <li key={i} className="step" style={{ ["--d" as string]: `${250 + i * 380}ms` }}>
+          <span className="step-dot">{i + 1}</span>
+          <div className="step-label">{s.label}</div>
+          <p className="step-body">{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** FAQ: one column, hover nudges the question, click opens the answer smoothly. */
 export function Faq({ items }: { items: { q: string; a: string }[] }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const half = Math.ceil(items.length / 2);
-  const col = (from: number, to: number) => (
-    <div className="faq-col">
-      {items.slice(from, to).map((it, j) => {
-        const i = from + j;
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <div className="faq">
+      {items.map((it, i) => {
         const on = open === i;
         return (
           <div key={i} className={"faq-item" + (on ? " open" : "")}>
             <button type="button" className="faq-q" aria-expanded={on} aria-controls={`faq-a-${i}`} onClick={() => setOpen(on ? null : i)}>
-              <span className="faq-n">{String(i + 1).padStart(2, "0")}</span>
               <span className="faq-t">{it.q}</span>
-              <span className="faq-plus" aria-hidden="true" />
+              <svg className="faq-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
-            <div id={`faq-a-${i}`} className="faq-a" role="region" hidden={!on}>
-              <p>{it.a}</p>
+            <div id={`faq-a-${i}`} className="faq-a" role="region" aria-hidden={!on}>
+              <div><p>{it.a}</p></div>
             </div>
           </div>
         );
       })}
     </div>
   );
-  return <div className="faq-grid">{col(0, half)}{col(half, items.length)}</div>;
 }
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 
-/** "Get the App": installs right away where the browser allows it, otherwise shows the steps. */
-export function GetApp({ label, className, t }: {
+/** "Install RepIQ": installs right away where the browser allows it, otherwise shows the steps. */
+export function Install({ label, className, t }: {
   label: string;
   className: string;
-  t: { title: string; iphone: string; iphoneSteps: string[]; android: string; androidSteps: string[]; install: string; note: string; close: string };
+  t: { title: string; iphone: string; iphoneSteps: string[]; android: string; androidSteps: string[]; now: string; note: string; close: string };
 }) {
   const [open, setOpen] = useState(false);
   const [evt, setEvt] = useState<InstallEvent | null>(null);
@@ -74,29 +140,26 @@ export function GetApp({ label, className, t }: {
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
-        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-        {label}
-      </button>
+      <button type="button" className={className} onClick={() => setOpen(true)}>{label}</button>
       {open && (
         <div className="modal-bg" onClick={() => setOpen(false)}>
           <div className="modal" role="dialog" aria-modal="true" aria-label={t.title} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="display text-4xl text-ink">{t.title}</h3>
+              <h3 className="display text-3xl text-ink">{t.title}</h3>
               <button type="button" className="modal-x" aria-label={t.close} onClick={() => setOpen(false)}>×</button>
             </div>
             <p className="text-muted mt-2">{t.note}</p>
             {evt && (
-              <button type="button" className="pill w-full mt-5 py-3.5 bg-ink text-bg font-bold" onClick={async () => { await evt.prompt(); setEvt(null); setOpen(false); }}>{t.install}</button>
+              <button type="button" className="btn btn-dark w-full mt-5" onClick={async () => { await evt.prompt(); setEvt(null); setOpen(false); }}>{t.now}</button>
             )}
-            <div className="grid sm:grid-cols-2 gap-4 mt-5">
-              {[[t.iphone, t.iphoneSteps], [t.android, t.androidSteps]].map(([name, steps]) => (
-                <div key={name as string} className="rounded-2xl bg-surface p-5">
-                  <div className="eyebrow text-muted mb-3">{name as string}</div>
+            <div className="grid sm:grid-cols-2 gap-3 mt-5">
+              {([[t.iphone, t.iphoneSteps], [t.android, t.androidSteps]] as [string, string[]][]).map(([name, steps]) => (
+                <div key={name} className="rounded-2xl border border-border p-5">
+                  <div className="text-sm font-semibold text-ink mb-3">{name}</div>
                   <ol className="flex flex-col gap-2.5">
-                    {(steps as string[]).map((s, i) => (
+                    {steps.map((s, i) => (
                       <li key={i} className="flex gap-3 items-start text-ink text-[15px]">
-                        <span className="w-6 h-6 rounded-full border border-border-3 grid place-items-center text-[11px] font-bold text-muted shrink-0">{i + 1}</span>{s}
+                        <span className="w-6 h-6 rounded-full bg-surface-2 grid place-items-center text-[12px] font-semibold text-muted shrink-0">{i + 1}</span>{s}
                       </li>
                     ))}
                   </ol>
