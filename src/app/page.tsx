@@ -20,7 +20,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/60 to-transparent" />
         </div>
 
-        <div className="relative max-w-6xl mx-auto px-6 pt-24 pb-32">
+        <div className="relative max-w-6xl px-6 lg:px-10 pt-24 pb-32">
           <div className="stat-label mb-6">Built by a player</div>
 
           <h1 className="display text-[clamp(3.5rem,11vw,8rem)] text-ink max-w-4xl">
@@ -54,7 +54,7 @@ export default function Home() {
 
       {/* MULTI-TOOL DASHBOARD */}
       <section className="border-b border-border">
-        <div className="max-w-6xl mx-auto px-6 py-20">
+        <div className="max-w-6xl px-6 lg:px-10 py-20">
           <div className="flex items-end justify-between mb-10">
             <div>
               <div className="stat-label mb-2">The Facility</div>
@@ -99,7 +99,7 @@ export default function Home() {
 
       {/* HOW IT WORKS — NCAA STAT STRIP */}
       <section className="border-b border-border bg-surface">
-        <div className="max-w-6xl mx-auto px-6 py-16">
+        <div className="max-w-6xl px-6 lg:px-10 py-16">
           <div className="stat-label mb-8">The Workflow</div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-border border border-border">
             <Step num="01" label="Drop the playbook" body="Paste notes or upload a coach's PDF." />
@@ -111,7 +111,7 @@ export default function Home() {
 
       {/* CTA STRIP */}
       <section className="border-b border-border">
-        <div className="max-w-6xl mx-auto px-6 py-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
+        <div className="max-w-6xl px-6 lg:px-10 py-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
           <h2 className="display text-4xl sm:text-5xl text-ink">
             Time to run it.
           </h2>

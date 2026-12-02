@@ -937,10 +937,10 @@ function WeightChart({ S }: { S: State }) {
             </g>
           ))}
           {v.map((q, i) => <circle key={i} cx={x(t[i])} cy={y(q)} r={3} fill="#6a6a72" />)}
-          <polyline fill="none" stroke="#FAFAFA" strokeWidth={2.5} strokeLinejoin="round" points={avg.map((q, i) => x(t[i]) + "," + y(q)).join(" ")} />
+          <polyline fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinejoin="round" points={avg.map((q, i) => x(t[i]) + "," + y(q)).join(" ")} />
           <text x={L} y={H - 6} fontSize={12} fill="currentColor" opacity={0.6}>{fmtD(ks[0])}</text>
           <text x={Wd - R} y={H - 6} textAnchor="end" fontSize={12} fill="currentColor" opacity={0.6}>{fmtD(ks[ks.length - 1])}</text>
-          <text x={L + 6} y={Tp + 12} fontSize={12} fill="#FAFAFA">7-day average</text>
+          <text x={L + 6} y={Tp + 12} fontSize={12} fill="currentColor">7-day average</text>
         </>
       );
     }
