@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <main>
       {/* HERO */}
-      <section className="relative border-b border-border overflow-hidden">
+      <section className="relative band-dark yardlines overflow-hidden">
         {/* photo */}
         <div className="absolute inset-0">
           <Image
@@ -16,30 +16,30 @@ export default function Home() {
             className="object-cover object-center"
           />
           {/* gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/85 to-bg/40" />
-          <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/85 to-ink/50" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/20" />
         </div>
 
-        <div className="relative max-w-6xl px-6 lg:px-10 pt-24 pb-32">
-          <div className="stat-label mb-6">Built by a player</div>
+        <div className="relative z-10 max-w-6xl px-6 lg:px-10 pt-24 pb-32">
+          <div className="eyebrow text-bg/60 mb-6">Built by a player</div>
 
-          <h1 className="display text-[clamp(3.5rem,11vw,8rem)] text-ink max-w-4xl">
+          <h1 className="display text-[clamp(4rem,12vw,9rem)] text-bg max-w-4xl">
             Get your<br />
-            reps in.
+            <span className="text-bg/55">reps in.</span>
           </h1>
 
-          <p className="mt-8 text-base sm:text-lg text-ink/80 max-w-md leading-relaxed">
+          <p className="mt-8 text-base sm:text-lg text-bg/75 max-w-md leading-relaxed">
             Drop the playbook. Run your reps. Out-think the dude across from you.
           </p>
 
-          <div className="mt-10 flex items-center gap-2">
+          <div className="mt-10 flex flex-wrap items-center gap-3">
             <a
               href="/upload"
-              className="group inline-flex items-center gap-3 h-12 px-7 bg-ink hover:bg-ink/90 transition-colors"
+              className="pill group inline-flex items-center gap-3 h-12 px-7 bg-bg hover:bg-bg/90 transition-colors"
             >
-              <span className="display-up text-bg text-lg">Run It</span>
+              <span className="text-ink text-[15px] font-bold">Run It</span>
               <svg
-                className="w-4 h-4 text-bg group-hover:translate-x-0.5 transition-transform"
+                className="w-4 h-4 text-ink group-hover:translate-x-0.5 transition-transform"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={3}
@@ -48,12 +48,18 @@ export default function Home() {
                 <path strokeLinecap="square" d="M5 12h14M13 5l7 7-7 7" />
               </svg>
             </a>
+            <a
+              href="/weight-room"
+              className="pill inline-flex items-center h-12 px-7 border border-bg/40 text-bg text-[15px] font-bold hover:bg-bg/10 transition-colors"
+            >
+              Open Weight Room
+            </a>
           </div>
         </div>
       </section>
 
       {/* MULTI-TOOL DASHBOARD */}
-      <section className="border-b border-border">
+      <section id="facility" className="border-b border-border">
         <div className="max-w-6xl px-6 lg:px-10 py-20">
           <div className="flex items-end justify-between mb-10">
             <div>
@@ -110,18 +116,18 @@ export default function Home() {
       </section>
 
       {/* CTA STRIP */}
-      <section className="border-b border-border">
-        <div className="max-w-6xl px-6 lg:px-10 py-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
-          <h2 className="display text-4xl sm:text-5xl text-ink">
+      <section className="band-dark yardlines">
+        <div className="relative max-w-6xl px-6 lg:px-10 py-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-8">
+          <h2 className="display text-5xl sm:text-6xl text-bg">
             Time to run it.
           </h2>
           <a
             href="/upload"
-            className="inline-flex items-center gap-3 h-12 px-7 bg-ink hover:bg-ink/90 transition-colors"
+            className="pill inline-flex items-center gap-3 h-12 px-7 bg-bg hover:bg-bg/90 transition-colors"
           >
-            <span className="display-up text-bg text-lg">Start Session</span>
+            <span className="text-ink text-[15px] font-bold">Start Session</span>
             <svg
-              className="w-4 h-4 text-bg"
+              className="w-4 h-4 text-ink"
               fill="none"
               stroke="currentColor"
               strokeWidth={3}

@@ -15,7 +15,7 @@ export function Nav() {
 
         <a
           href="/upload"
-          className="px-5 h-9 inline-flex items-center text-[11px] font-bold uppercase tracking-[0.12em] text-ink bg-bg hover:bg-bg/90 transition-colors"
+          className="pill px-5 h-9 inline-flex items-center text-[11px] font-bold uppercase tracking-[0.12em] text-ink bg-bg hover:bg-bg/90 transition-colors"
         >
           New Session
         </a>

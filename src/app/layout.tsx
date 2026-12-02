@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Inter } from "next/font/google";
+import { Barlow_Condensed, Bebas_Neue, Inter } from "next/font/google";
 import "./globals.css";
 import { Nav } from "./nav";
 import { Rail } from "./rail";
@@ -10,6 +10,13 @@ const barlow = Barlow_Condensed({
   weight: ["700", "800", "900"],
   style: ["normal", "italic"],
   variable: "--font-barlow",
+  display: "swap",
+});
+
+const bebas = Bebas_Neue({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-bebas",
   display: "swap",
 });
 
@@ -41,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${barlow.variable} ${inter.variable} dark`}>
+    <html lang="en" className={`${barlow.variable} ${bebas.variable} ${inter.variable}`}>
       <body className="bg-bg text-ink min-h-screen antialiased">
         <Rail />
         <div className="app-main">

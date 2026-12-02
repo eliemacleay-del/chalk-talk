@@ -23,7 +23,7 @@
   --color-team: #0A0A0A;
 
   /* Font stacks (next/font writes the actual --font-* CSS vars on <html>) */
-  --font-display: var(--font-barlow), "Barlow Condensed", "Oswald", sans-serif;
+  --font-display: var(--font-bebas), "Bebas Neue", var(--font-barlow), "Oswald", sans-serif;
   --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
 }
@@ -35,19 +35,20 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Display utility — italic Barlow Condensed Black, used for all big headlines */
+/* Display utility — Bebas Neue, tall condensed caps, used for all big headlines */
 .display {
   font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.02em;
-  line-height: 0.85;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.005em;
+  line-height: 0.88;
+  text-transform: uppercase;
 }
 
 .display-up {
   font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
+  font-weight: 400;
+  font-style: normal;
   text-transform: uppercase;
   letter-spacing: 0.01em;
   line-height: 0.9;
@@ -97,7 +98,7 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .sb-link.soon { opacity: .45; cursor: default; }
 .sb-link.on, .sb-link.here { border-color: var(--color-ink); box-shadow: var(--glow); }
 .sb-num { font-family: var(--font-mono); font-size: 11px; color: var(--color-muted); width: 18px; }
-.sb-label { flex: 1; font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 20px; letter-spacing: .01em; }
+.sb-label { flex: 1; font-family: var(--font-display); font-weight: 400; font-style: normal; text-transform: uppercase; font-size: 20px; letter-spacing: .01em; }
 .sb-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; padding: 2px 6px; border: 1px solid var(--color-border-2); color: var(--color-muted); }
 .sb-tag.live { background: var(--color-ink); color: var(--color-bg); border-color: var(--color-ink); }
 .sb-sub { display: flex; flex-direction: column; margin: 4px 0 4px 30px; border-left: 1px solid var(--color-border-2); }
@@ -105,7 +106,7 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .sb-sublink.on { color: var(--color-ink); border-left-color: var(--color-ink); text-shadow: 0 0 10px rgba(0,0,0,.6); }
 @media (hover: hover) { .sb-sublink:hover { color: var(--color-ink); box-shadow: none; } .sb-link.soon:hover { box-shadow: none; border-color: var(--color-border); } }
 .sb-foot { margin-top: auto; padding: 20px; }
-.sb-cta { display: flex; align-items: center; justify-content: center; height: 46px; background: var(--color-ink); color: var(--color-bg); font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; text-decoration: none; }
+.sb-cta { display: flex; align-items: center; justify-content: center; height: 46px; background: var(--color-ink); color: var(--color-bg); font-family: var(--font-display); font-weight: 400; font-style: normal; text-transform: uppercase; font-size: 18px; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .sb-panel, .sb-overlay { transition: none; } }
 
 /* ---------- Left icon bar (rail), tablets + computers ---------- */
@@ -140,7 +141,7 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .rail-item:hover .rail-fly, .rail-item:focus-within .rail-fly { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
 .rail-card { width: 248px; background: #FFFFFF; border: 1px solid var(--color-ink); border-radius: 10px; padding: 12px 14px; box-shadow: var(--glow); }
 .rail-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rail-card-t { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 20px; color: var(--color-ink); line-height: 1; }
+.rail-card-t { font-family: var(--font-display); font-weight: 400; font-style: normal; text-transform: uppercase; font-size: 20px; color: var(--color-ink); line-height: 1; }
 .rail-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: #3F3F46; }
 .rail-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; padding: 2px 6px; border: 1px solid var(--color-border-2); color: var(--color-muted); }
 .rail-tag.live { background: var(--color-ink); color: var(--color-bg); border-color: var(--color-ink); }
@@ -163,3 +164,16 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .site-nav .sb-burger { border-color: rgba(255,255,255,.35); }
 .site-nav .sb-burger span { background: var(--color-bg); }
 @media (hover: hover) { .site-nav a:hover, .site-nav button:hover { box-shadow: 0 0 0 1.5px #fff, 0 0 14px rgba(255,255,255,.5); } }
+
+/* ---------- Pipeline-style touches ---------- */
+/* pill buttons */
+.pill { border-radius: 999px !important; }
+/* dark band with faint football yard lines behind it */
+.band-dark { background: var(--color-ink); color: var(--color-bg); position: relative; }
+.yardlines::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .08;
+  background-image: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 120px);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 35%, #000); mask-image: linear-gradient(to right, transparent, #000 35%, #000); }
+.band-dark .stat-label { color: #A1A1AA; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.yardlines::before { z-index: 1; }
+@media (hover: hover) { .band-dark a:hover { box-shadow: 0 0 0 1.5px #fff, 0 0 18px rgba(255,255,255,.5); } }
