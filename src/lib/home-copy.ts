@@ -116,7 +116,7 @@ export const COPY: Record<Lang, Copy> = {
     featTitle: "Everything a player needs. Nothing they don't.",
     features: ["Playbook quizzes", "Lift tracker", "Field day builder", "AI coach", "Recovery help", "Meal plans"],
     aboutEyebrow: "Why we built it",
-    about: "We're players. We know the early lifts, the late film and the install crammed the night before. RepIQ puts all of it in one place, for everyone still putting in the work, because the reps nobody sees win the games everybody does.",
+    about: "Built in Quebec, by players who came up through high school, CEGEP and university football. Every great season is built in the off-season: the 6 a.m. lifts, the film nobody makes you watch, the install you study twice. We lived that grind at every level, so we built RepIQ for it.",
     howEyebrow: "How Quiz Mode works",
     howTitle: "From playbook to locked in, in three steps.",
     steps: [
@@ -199,7 +199,7 @@ export const COPY: Record<Lang, Copy> = {
     featTitle: "Tout ce qu'il faut à un joueur. Rien de plus.",
     features: ["Quiz sur ton cahier", "Suivi d'entraînement", "Journées terrain", "Coach IA", "Aide à la récupération", "Plans de repas"],
     aboutEyebrow: "Pourquoi RepIQ",
-    about: "On est des joueurs. On connaît les entraînements à l'aube, la vidéo tard le soir et le cahier de jeux appris la veille. RepIQ réunit tout ça au même endroit, pour tous ceux qui travaillent encore, parce que les répétitions que personne ne voit gagnent les matchs que tout le monde regarde.",
+    about: "Créé au Québec, par des joueurs passés par le football du secondaire, du cégep et de l'université. Chaque grande saison se bâtit hors saison : les entraînements à 6 h, la vidéo que personne ne t'oblige à regarder, le cahier de jeux étudié deux fois. On a vécu ce travail à chaque niveau, alors on a créé RepIQ pour ça.",
     howEyebrow: "Comment fonctionne le mode quiz",
     howTitle: "Du cahier de jeux à la maîtrise, en trois étapes.",
     steps: [
