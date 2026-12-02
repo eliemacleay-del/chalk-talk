@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Runs once when the element scrolls into view. */
+/**
+ * True while the element is on screen. Plays again every time you scroll back to it:
+ * it switches on when enough of it shows, and resets only once it has fully left the screen
+ * (so it never flickers at the edge).
+ */
 function useInView<T extends HTMLElement>(threshold = 0.25) {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
@@ -11,8 +15,11 @@ function useInView<T extends HTMLElement>(threshold = 0.25) {
     if (!el) return;
     if (!("IntersectionObserver" in window)) { setInView(true); return; }
     const io = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) { setInView(true); io.disconnect(); }
-    }, { threshold, rootMargin: "0px 0px -6% 0px" });
+      for (const e of es) {
+        if (e.isIntersecting && e.intersectionRatio >= threshold) setInView(true);
+        else if (!e.isIntersecting) setInView(false);
+      }
+    }, { threshold: [0, threshold] });
     io.observe(el);
     return () => io.disconnect();
   }, [threshold]);
@@ -33,7 +40,7 @@ export function Reveal({ children, variant = "lift", className = "", as: Tag = "
   // once the entrance is finished, drop the stagger delays so hover feels instant
   const [settled, setSettled] = useState(false);
   useEffect(() => {
-    if (!inView) return;
+    if (!inView) { setSettled(false); return; }
     const t = setTimeout(() => setSettled(true), 1700);
     return () => clearTimeout(t);
   }, [inView]);
@@ -170,5 +177,83 @@ export function Install({ label, className, t }: {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Background video of stadiums behind the hero. Plays muted clips one after another with a
+ * crossfade and shows the stadium name. Pauses when you scroll away, and stays off for
+ * "reduce motion" and data-saver users (they see the first poster image instead).
+ */
+export function HeroVideo({ clips }: { clips: { src: string; poster?: string; name: string; home: string }[] }) {
+  const [i, setI] = useState(0);
+  const [front, setFront] = useState(0); // which of the two <video> tags is visible
+  const [ok, setOk] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const vids = [useRef<HTMLVideoElement>(null), useRef<HTMLVideoElement>(null)];
+
+  // tell the top bar it's sitting over a dark video
+  useEffect(() => {
+    if (!clips.length) return;
+    document.documentElement.dataset.heroVideo = "1";
+    return () => { delete document.documentElement.dataset.heroVideo; };
+  }, [clips.length]);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setOk(!reduce && !nav.connection?.saveData);
+  }, []);
+
+  // pause when the hero is off screen
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || !ok) return;
+    const io = new IntersectionObserver(([e]) => {
+      const v = vids[front].current;
+      if (!v) return;
+      if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ok, front]);
+
+  // when a clip ends, load the next one into the hidden player and crossfade
+  const next = () => {
+    if (clips.length < 2) { vids[front].current?.play().catch(() => {}); return; }
+    const n = (i + 1) % clips.length, back = 1 - front, v = vids[back].current;
+    if (!v) return;
+    v.src = clips[n].src;
+    v.currentTime = 0;
+    v.play().then(() => { setFront(back); setI(n); }).catch(() => { setFront(back); setI(n); });
+  };
+
+  if (!clips.length) return null;
+  const c = clips[i];
+  return (
+    <div ref={wrap} className="hero-video" aria-hidden="true">
+      {ok ? (
+        [0, 1].map((k) => (
+          <video
+            key={k}
+            ref={vids[k]}
+            className={front === k ? "on" : ""}
+            src={k === 0 ? clips[0].src : undefined}
+            poster={k === 0 ? clips[0].poster : undefined}
+            muted
+            playsInline
+            autoPlay={k === 0}
+            preload={k === 0 ? "auto" : "none"}
+            onEnded={front === k ? next : undefined}
+          />
+        ))
+      ) : clips[0].poster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={clips[0].poster} alt="" className="on" />
+      ) : null}
+      <div className="hero-video-veil" />
+      <div className="hero-video-label"><b>{c.name}</b><span>{c.home}</span></div>
+    </div>
   );
 }

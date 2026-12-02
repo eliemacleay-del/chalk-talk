@@ -132,7 +132,7 @@ export const COPY: Record<Lang, Copy> = {
       { title: "Safety first", body: "The trainer never diagnoses. Warning signs always point you to a real trainer or doctor." },
     ],
     faqEyebrow: "FAQ",
-    faqTitle: "Good questions.",
+    faqTitle: "Frequently asked questions",
     faq: [
       { q: "What does RepIQ cost?", a: "RepIQ is free while we're in beta. Paid plans will come later, and we'll let you know before anything changes." },
       { q: "Do I download it from the App Store?", a: "No download needed. RepIQ runs in your browser, and you can install it to your home screen so it opens full screen like an app, even with bad gym signal." },
@@ -215,7 +215,7 @@ export const COPY: Record<Lang, Copy> = {
       { title: "La sécurité d'abord", body: "Le thérapeute ne pose jamais de diagnostic. Les signes d'alerte te dirigent toujours vers un vrai thérapeute ou un médecin." },
     ],
     faqEyebrow: "FAQ",
-    faqTitle: "Bonnes questions.",
+    faqTitle: "Questions fréquentes",
     faq: [
       { q: "Combien coûte RepIQ?", a: "RepIQ est gratuit pendant la version bêta. Des forfaits payants viendront plus tard, et on t'avertira avant tout changement." },
       { q: "Est-ce que je le télécharge dans l'App Store?", a: "Aucun téléchargement. RepIQ fonctionne dans ton navigateur, et tu peux l'installer sur ton écran d'accueil pour l'ouvrir en plein écran comme une app, même avec un mauvais signal au gym." },

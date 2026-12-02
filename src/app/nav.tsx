@@ -5,13 +5,26 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, NAV, UI } from "@/lib/home-copy";
 
-/** Small brand mark (placeholder until the real logo is designed). */
+/** RepIQ mark: a football in a rounded square (accent color). */
 export function Mark({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="currentColor" />
-      <path d="M11 23V9h6.5a4.3 4.3 0 0 1 0 8.6H11M16.5 17.6l5.5 5.4" fill="none" stroke="var(--mark-fg, #fff)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="9" fill="var(--color-accent)" />
+      <g transform="rotate(-40 16 16)">
+        <path d="M16 5.2c-5.6 2.6-8.4 6.6-8.4 10.8s2.8 8.2 8.4 10.8c5.6-2.6 8.4-6.6 8.4-10.8S21.6 7.8 16 5.2z" fill="#fff" />
+        <path d="M16 11.4v9.2M14.1 13h3.8M14.1 15.3h3.8M14.1 17.6h3.8M14.1 19.9h3.8" stroke="var(--color-accent)" strokeWidth="1.25" strokeLinecap="round" />
+      </g>
     </svg>
+  );
+}
+
+/** Full logo: mark + "Rep" + "IQ" (IQ in the accent color). */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <span className="logo" style={{ fontSize: size * 0.78 }}>
+      <Mark className="logo-mark" />
+      <span className="logo-word">Rep<b>IQ</b></span>
+    </span>
   );
 }
 
@@ -66,8 +79,7 @@ export function Nav() {
       <header className={"topbar" + (scrolled || menu ? " scrolled" : "") + (inApp ? " in-app" : "")}>
         <div className="topbar-in">
           <Link href={home} className="brand" aria-label="RepIQ home">
-            <Mark className="w-7 h-7" />
-            <span>RepIQ</span>
+            <Logo />
           </Link>
 
           <nav className="tb-links" aria-label="Sections">

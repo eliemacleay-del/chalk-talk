@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { COPY, INSTAGRAM, INSTAGRAM_HANDLE, type Lang, UI } from "@/lib/home-copy";
-import { Faq, Install, Reveal, ScrollWords, Stepper } from "./home-parts";
-import { Mark } from "./nav";
+import { Faq, HeroVideo, Install, Reveal, ScrollWords, Stepper } from "./home-parts";
+import { STADIUMS } from "@/lib/stadiums";
+import { Logo } from "./nav";
 
 /* RepIQ home page (English at /, French at /fr). Text lives in src/lib/home-copy.ts. */
 
@@ -31,13 +32,15 @@ const Insta = ({ className = "w-5 h-5" }: { className?: string }) => (<svg class
 
 export default function Home({ lang }: { lang: Lang }) {
   const c = COPY[lang];
+  const clips = STADIUMS.filter((s) => s.src).map((s) => ({ src: s.src!, poster: s.poster, name: s.name, home: s.home }));
   const installT = { title: c.installTitle, iphone: c.iphone, iphoneSteps: c.iphoneSteps, android: c.android, androidSteps: c.androidSteps, now: c.installNow, note: c.installNote, close: UI[lang].close };
 
   return (
     <main className="home" lang={lang}>
       {/* HERO */}
-      <section className="hero">
-        <div className="hero-grid" aria-hidden="true" />
+      <section className={"hero" + (clips.length ? " has-video" : "")}>
+        <HeroVideo clips={clips} />
+        {!clips.length && <div className="hero-grid" aria-hidden="true" />}
         <div className="wrap hero-in">
           <div className="hero-copy">
             <span className="badge"><span className="badge-dot" />{c.badge}</span>
@@ -171,7 +174,6 @@ export default function Home({ lang }: { lang: Lang }) {
       <section id="faq" className="sect sect-tint">
         <div className="wrap faq-wrap">
           <Reveal className="sect-head">
-            <div className="eyebrow">{c.faqEyebrow}</div>
             <h2 className="h2">{c.faqTitle}</h2>
           </Reveal>
           <Faq items={c.faq} />
@@ -222,7 +224,7 @@ export default function Home({ lang }: { lang: Lang }) {
       <footer className="foot">
         <div className="wrap foot-in">
           <div>
-            <Link href={lang === "fr" ? "/fr" : "/"} className="brand"><Mark className="w-7 h-7" /><span>RepIQ</span></Link>
+            <Link href={lang === "fr" ? "/fr" : "/"} className="brand" aria-label="RepIQ home"><Logo /></Link>
             <p className="foot-tag">{c.footTag}</p>
           </div>
           <div>

@@ -19,6 +19,10 @@
   --color-good: #16A34A;
   --color-bad: #DC2626;
 
+  /* Brand accent (one color, used sparingly). Swap here to change the whole site. */
+  --color-accent: #FF5A1F;
+  --color-accent-ink: #D9470F;
+
   /* Reserved for future per-team theming */
   --color-team: #0A0A0A;
 
@@ -118,7 +122,7 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .topbar.scrolled { background: rgba(255,255,255,.82); border-color: var(--color-border); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
 .topbar.in-app { position: relative; z-index: 1; background: #fff; border-color: var(--color-border); }
 .topbar-in { height: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 20px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--color-ink); text-decoration: none; font-weight: 700; font-size: 20px; letter-spacing: -0.035em; }
+.brand { display: inline-flex; align-items: center; color: var(--color-ink); text-decoration: none; }
 .tb-links { display: none; margin: 0 auto; gap: 2px; }
 .tb-links a { padding: 8px 12px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--color-muted); text-decoration: none; transition: color .15s ease, background-color .15s ease; }
 .tb-links a:hover { color: var(--color-ink); box-shadow: none !important; }
@@ -348,3 +352,53 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 }
 
 .topbar.in-app .tb-right .btn { display: none; }
+
+/* ---------- logo ---------- */
+.logo { display: inline-flex; align-items: center; gap: .4em; font-weight: 800; letter-spacing: -0.05em; line-height: 1; color: currentColor; }
+.logo-mark { width: 1.32em; height: 1.32em; flex: none; transition: transform .35s cubic-bezier(.2,.8,.2,1.4); }
+.logo-word b { font-weight: 800; color: var(--color-accent); }
+@media (hover: hover) { .brand:hover .logo-mark { transform: rotate(-12deg) scale(1.06); } .brand:hover { box-shadow: none !important; } }
+
+/* ---------- accent color touches ---------- */
+.badge-dot { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+.eyebrow::before { background: var(--color-accent); }
+.hero-h1 span { color: var(--color-accent); }
+.tb-links a.on { color: var(--color-accent-ink); background: color-mix(in srgb, var(--color-accent) 11%, transparent); }
+@media (hover: hover) {
+  .room:not(.soon):hover .room-ic, .feature:hover .feature-ic { background: var(--color-accent); color: #fff; }
+  .btn-dark:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 28%, transparent), 0 10px 26px rgba(0,0,0,.16) !important; }
+}
+.feature:focus-visible .feature-ic { background: var(--color-accent); color: #fff; }
+.stepper-line i { background: var(--color-accent); }
+.stepper.in .step-dot { background: var(--color-accent); border-color: var(--color-accent); }
+.faq-item.open .faq-chev { color: var(--color-accent); }
+.cta { background-image: radial-gradient(ellipse 60% 80% at 50% 0%, color-mix(in srgb, var(--color-accent) 38%, transparent), transparent 70%); }
+.mock-chip .fire { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.price.dark { background-image: radial-gradient(ellipse 80% 90% at 100% 0%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 70%); }
+
+/* ---------- stadium video behind the hero ---------- */
+.hero-video { position: absolute; inset: 0; overflow: hidden; }
+.hero-video video, .hero-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s ease; }
+.hero-video .on { opacity: 1; }
+.hero-video-veil { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(10,10,10,.9) 0%, rgba(10,10,10,.68) 48%, rgba(10,10,10,.42) 100%), linear-gradient(to top, rgba(10,10,10,.6), transparent 40%); }
+.hero-video-label { position: absolute; left: 24px; bottom: 20px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: rgba(255,255,255,.6); }
+.hero-video-label b { font-size: 13.5px; font-weight: 600; color: #fff; }
+.hero-video-label b::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #EF4444; margin-right: 8px; vertical-align: 2px; animation: pulse 1.6s ease-in-out infinite; }
+@media (min-width: 1200px) { .hero-video-label { left: calc((100% - 1160px) / 2 + 24px); } }
+.hero.has-video { background: #0A0A0A; color: #fff; }
+.hero.has-video .hero-h1 { color: #fff; }
+.hero.has-video .hero-hook { color: rgba(255,255,255,.78); }
+.hero.has-video .trust { color: rgba(255,255,255,.72); }
+.hero.has-video .badge { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; box-shadow: none; }
+.hero.has-video .btn-dark { background: #fff; color: var(--color-ink); }
+.hero.has-video .btn-light { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.3); }
+/* top bar sits over the dark video until you scroll */
+html[data-hero-video] .topbar:not(.scrolled) { color: #fff; }
+html[data-hero-video] .topbar:not(.scrolled) .brand { color: #fff; }
+html[data-hero-video] .topbar:not(.scrolled) .tb-links a { color: rgba(255,255,255,.72); }
+html[data-hero-video] .topbar:not(.scrolled) .tb-links a:hover, html[data-hero-video] .topbar:not(.scrolled) .tb-lang a.on { color: #fff; }
+html[data-hero-video] .topbar:not(.scrolled) .tb-lang a { color: rgba(255,255,255,.5); }
+html[data-hero-video] .topbar:not(.scrolled) .btn-dark { background: #fff; color: var(--color-ink); }
+html[data-hero-video] .topbar:not(.scrolled) .tb-burger { background: transparent; border-color: rgba(255,255,255,.35); }
+html[data-hero-video] .topbar:not(.scrolled) .tb-burger span { background: #fff; }
+.mock-card { color: var(--color-ink); }
