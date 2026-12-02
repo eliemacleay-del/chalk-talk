@@ -67,3 +67,43 @@ html, body {
 .tabular { font-variant-numeric: tabular-nums; }
 
 .hairline { border-color: var(--color-border); }
+
+/* ---------- White LED glow on hover (mouse/trackpad only, never on touch screens) ---------- */
+:root { --glow: 0 0 0 1px #FAFAFA, 0 0 10px rgba(255,255,255,.55), 0 0 26px rgba(255,255,255,.22); }
+a, button, input, select, textarea, .border, .glow-hover { transition: box-shadow .2s ease, border-color .2s ease, background-color .2s ease; }
+.glow-hover { position: relative; }
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  a.border:hover, .border:not(.grid):hover,
+  input:hover, select:hover, textarea:hover,
+  .glow-hover:hover,
+  a[class*="bg-ink"]:hover { border-color: #FAFAFA; box-shadow: var(--glow); z-index: 1; }
+}
+:focus-visible { outline: none; box-shadow: var(--glow); }
+
+/* ---------- Sidebar (☰ menu) ---------- */
+.sb-burger { width: 40px; height: 40px; display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; background: transparent; border: 1px solid var(--color-border-2); border-radius: 8px; cursor: pointer; flex: none; }
+.sb-burger span { display: block; width: 18px; height: 2px; background: var(--color-ink); border-radius: 2px; }
+.sb-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.sb-overlay.on { opacity: 1; pointer-events: auto; }
+.sb-panel { position: fixed; top: 0; left: 0; bottom: 0; z-index: 61; width: min(320px, 86vw); background: #0A0A0A; border-right: 1px solid #FAFAFA;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.15), 0 0 30px rgba(255,255,255,.18); transform: translateX(-105%); transition: transform .25s ease;
+  display: flex; flex-direction: column; overflow-y: auto; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.sb-panel.on { transform: none; }
+.sb-head { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--color-border); }
+.sb-close { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-border-2); background: var(--color-surface-2); color: var(--color-ink); font-size: 22px; cursor: pointer; }
+.sb-nav { display: flex; flex-direction: column; gap: 6px; padding: 0 12px; }
+.sb-link { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-ink); text-decoration: none; }
+.sb-link.soon { opacity: .45; cursor: default; }
+.sb-link.on, .sb-link.here { border-color: #FAFAFA; box-shadow: var(--glow); }
+.sb-num { font-family: var(--font-mono); font-size: 11px; color: var(--color-muted); width: 18px; }
+.sb-label { flex: 1; font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 20px; letter-spacing: .01em; }
+.sb-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; padding: 2px 6px; border: 1px solid var(--color-border-2); color: var(--color-muted); }
+.sb-tag.live { background: var(--color-ink); color: var(--color-bg); border-color: var(--color-ink); }
+.sb-sub { display: flex; flex-direction: column; margin: 4px 0 4px 30px; border-left: 1px solid var(--color-border-2); }
+.sb-sublink { display: flex; align-items: center; min-height: 40px; padding: 0 14px; margin-left: -1px; border-left: 2px solid transparent; color: var(--color-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.sb-sublink.on { color: var(--color-ink); border-left-color: #FAFAFA; text-shadow: 0 0 10px rgba(255,255,255,.6); }
+@media (hover: hover) { .sb-sublink:hover { color: var(--color-ink); box-shadow: none; } .sb-link.soon:hover { box-shadow: none; border-color: var(--color-border); } }
+.sb-foot { margin-top: auto; padding: 20px; }
+.sb-cta { display: flex; align-items: center; justify-content: center; height: 46px; background: var(--color-ink); color: var(--color-bg); font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .sb-panel, .sb-overlay { transition: none; } }

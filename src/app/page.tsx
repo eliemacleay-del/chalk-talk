@@ -153,12 +153,12 @@ function ToolCard({
 }) {
   const Wrapper = live && href
     ? ({ children }: { children: React.ReactNode }) => (
-        <a href={href} className="block h-full bg-bg p-8 hover:bg-surface transition-colors group">
+        <a href={href} className="glow-hover block h-full bg-bg p-8 hover:bg-surface transition-colors group">
           {children}
         </a>
       )
     : ({ children }: { children: React.ReactNode }) => (
-        <div className="h-full bg-bg p-8 group">{children}</div>
+        <div className="glow-hover h-full bg-bg p-8 group">{children}</div>
       );
 
   return (
@@ -205,7 +205,7 @@ function Step({
   body: string;
 }) {
   return (
-    <div className="bg-bg p-6">
+    <div className="glow-hover bg-bg p-6">
       <div className="font-mono tabular text-3xl font-black text-ink mb-3">
         {num}
       </div>
