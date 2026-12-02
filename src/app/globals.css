@@ -20,9 +20,9 @@
   --color-bad: #DC2626;
 
   /* Brand accent (one color, used sparingly). Swap here to change the whole site. */
-  --color-accent: #D4FF3F;
-  --color-accent-ink: #0A0A0A;
-  --color-on-accent: #0A0A0A;
+  --color-accent: #ED1B2F;      /* McGill red */
+  --color-accent-ink: #C41224;  /* darker red for text on white */
+  --color-on-accent: #FFFFFF;
 
   /* Reserved for future per-team theming */
   --color-team: #0A0A0A;
@@ -481,7 +481,7 @@ html[data-hero-video] .topbar:not(.scrolled) .tb-burger span { background: #fff;
 .fc-quiz .mock-q { font-size: 15.5px; margin-top: 6px; }
 .fc-quiz .mock-opt { margin-top: 10px; height: 40px; }
 .fc-streak { right: -2%; bottom: 14%; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 14.5px; font-weight: 700; animation: float 6s -2s ease-in-out infinite; }
-.fc-streak .fire { width: 10px; height: 10px; border-radius: 50%; background: #0A0A0A; }
+.fc-streak .fire { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
 @media (max-width: 999px) { .hero2-device { min-height: 520px; } .fc-quiz { left: 0; width: 250px; } .fc-streak { right: 0; } }
 
 /* phone frame */

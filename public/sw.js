@@ -3,7 +3,7 @@
 //   New versions show up the next time the app is opened.
 // - Built files (/_next/static, icons, fonts): served from cache once downloaded.
 // - Never touches /api, sign-in, or other websites.
-const CACHE = "repiq-v10";
+const CACHE = "repiq-v11";
 const PRECACHE = ["/", "/weight-room", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
