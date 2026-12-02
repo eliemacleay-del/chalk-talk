@@ -360,9 +360,9 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 
 /* ---------- logo ---------- */
 .logo { display: inline-flex; align-items: center; gap: .4em; font-weight: 800; letter-spacing: -0.05em; line-height: 1; color: currentColor; }
-.logo-mark { width: 1.32em; height: 1.32em; flex: none; transition: transform .35s cubic-bezier(.2,.8,.2,1.4); }
+.logo-mark { width: 1.45em; height: 1.45em; flex: none; transition: transform .35s cubic-bezier(.2,.8,.2,1.4); }
 .logo-word b { font-weight: 800; color: var(--color-accent); }
-@media (hover: hover) { .brand:hover .logo-mark { transform: rotate(-12deg) scale(1.06); } .brand:hover { box-shadow: none !important; } }
+@media (hover: hover) { .brand:hover .logo-mark { transform: translateX(3px) scale(1.06); } .brand:hover { box-shadow: none !important; } }
 
 /* ---------- accent color touches ---------- */
 .badge-dot { background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 20%, transparent); }
@@ -445,7 +445,7 @@ html[data-hero-video] .topbar:not(.scrolled) .tb-burger span { background: #fff;
 .trust.dark svg { color: var(--color-accent); }
 
 /* logo (interim): R tile + Rep + highlighted IQ */
-.logo-word b { color: var(--color-on-accent); background: var(--color-accent); padding: 0 .14em .04em; margin-left: .04em; border-radius: .18em; }
+.logo-word b { color: var(--color-accent); background: none; padding: 0; margin: 0; }
 
 /* top bar over the dark hero */
 .topbar.on-dark:not(.scrolled) .brand, .topbar.on-dark:not(.scrolled) { color: #fff; }
@@ -566,3 +566,4 @@ html[data-hero-video] .topbar:not(.scrolled) .tb-burger span { background: #fff;
   .phase-bar i { transform: none !important; transition: none !important; }
 }
 .topbar.on-dark:not(.scrolled) .logo-mark { --logo-bg: #0A0A0A; }
+.hero2 .hero-video-veil { display: none; }

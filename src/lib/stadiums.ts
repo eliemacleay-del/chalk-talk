@@ -16,3 +16,17 @@ export const STADIUMS: Stadium[] = [
   // { name: "John Abbott College field", home: "John Abbott Islanders", level: "CEGEP", src: "/video/jac.mp4" },
   // { name: "Loyola High School field", home: "Loyola Warriors", level: "High school", src: "/video/loyola.mp4" },
 ];
+
+// Clips that play behind the home page headline right now, in order.
+// Free stock footage from Mixkit (Mixkit "Stock Video Free License": free for commercial use, no
+// attribution needed). Trimmed to 6 s, 720p, no audio. Swap in your own stadium clips anytime,
+// and give them a name/home to show the label in the corner.
+export type HeroClip = { src: string; poster?: string; name?: string; home?: string };
+
+export const HERO_CLIPS: HeroClip[] = [
+  { src: "/video/hero-2270.mp4", poster: "/video/hero-2270.jpg" }, // field at the 50
+  { src: "/video/hero-42545.mp4" }, // night practice
+  { src: "/video/hero-4262.mp4" }, // stadium aerial
+  { src: "/video/hero-4064.mp4" }, // fireworks
+  { src: "/video/hero-4151.mp4" }, // fireworks
+];

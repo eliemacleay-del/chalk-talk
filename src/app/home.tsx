@@ -2,7 +2,7 @@ import Link from "next/link";
 import { COPY, INSTAGRAM, INSTAGRAM_HANDLE, type Lang, UI } from "@/lib/home-copy";
 import Image from "next/image";
 import { Faq, HeroVideo, Install, Reveal } from "./home-parts";
-import { STADIUMS } from "@/lib/stadiums";
+import { HERO_CLIPS, STADIUMS } from "@/lib/stadiums";
 import { Logo } from "./nav";
 
 /* RepIQ home page (English at /, French at /fr). Text lives in src/lib/home-copy.ts. */
@@ -42,7 +42,9 @@ function Phone({ src, alt = "", priority, children }: { src?: string; alt?: stri
 
 export default function Home({ lang }: { lang: Lang }) {
   const c = COPY[lang];
-  const clips = STADIUMS.filter((s) => s.src).map((s) => ({ src: s.src!, poster: s.poster, name: s.name, home: s.home }));
+  // your own Quebec stadium clips (with names) come first; free stock clips fill in until then
+  const own = STADIUMS.filter((s) => s.src).map((s) => ({ src: s.src!, poster: s.poster, name: s.name, home: s.home }));
+  const clips = own.length ? own : HERO_CLIPS;
   const installT = { title: c.installTitle, iphone: c.iphone, iphoneSteps: c.iphoneSteps, android: c.android, androidSteps: c.androidSteps, now: c.installNow, note: c.installNote, close: UI[lang].close };
 
   return (

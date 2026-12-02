@@ -5,12 +5,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, NAV, UI } from "@/lib/home-copy";
 
-/** RepIQ mark (interim until the real logo is chosen): a bold R tile. */
+/** RepIQ mark: the "Blade R" (our own logo). Uses the current text color. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="currentColor" />
-      <path d="M11 24V8h6.6a4.6 4.6 0 0 1 0 9.2H11M16.8 17.2L22.5 24" fill="none" stroke="var(--logo-bg, #fff)" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" />
+    <svg className={className} viewBox="-14 -6 124 112" aria-hidden="true">
+      <g transform="skewX(-14) translate(14 0)" fill="currentColor">
+        <polygon points="-10,0 65.5,0 65.5,17 12,17" />
+        <path d="M64 0a25.5 25.5 0 0 1 0 51H40V34h24a8.5 8.5 0 0 0 0-17z" />
+        <rect x="14" y="34" width="17" height="66" />
+        <polygon points="44,59 64,59 90,100 70,100" />
+      </g>
     </svg>
   );
 }

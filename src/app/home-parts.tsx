@@ -185,7 +185,7 @@ export function Install({ label, className, t }: {
  * crossfade and shows the stadium name. Pauses when you scroll away, and stays off for
  * "reduce motion" and data-saver users (they see the first poster image instead).
  */
-export function HeroVideo({ clips }: { clips: { src: string; poster?: string; name: string; home: string }[] }) {
+export function HeroVideo({ clips }: { clips: { src: string; poster?: string; name?: string; home?: string }[] }) {
   const [i, setI] = useState(0);
   const [front, setFront] = useState(0); // which of the two <video> tags is visible
   const [ok, setOk] = useState(false);
@@ -253,7 +253,7 @@ export function HeroVideo({ clips }: { clips: { src: string; poster?: string; na
         <img src={clips[0].poster} alt="" className="on" />
       ) : null}
       <div className="hero-video-veil" />
-      <div className="hero-video-label"><b>{c.name}</b><span>{c.home}</span></div>
+      {c.name && <div className="hero-video-label"><b>{c.name}</b><span>{c.home}</span></div>}
     </div>
   );
 }
