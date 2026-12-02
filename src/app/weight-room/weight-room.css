@@ -311,3 +311,12 @@
 .wr button.pri, .wr .vid, .wr .seg, .wr .seg > button, .wr .seg > a, .wr .restbtn, .wr .timer button { border-radius: 999px; }
 .wr h1 { font-size: 40px; }
 .wr .blkh .ttl { font-size: 21px; letter-spacing: .03em; }
+
+/* rounder, softer cards (Pipeline style) */
+.wr .blk, .wr .note, .wr .fig { border-radius: 16px; }
+.wr .tile { border-radius: 16px; border-top-width: 1.5px; background: var(--card2); border-color: transparent; }
+.wr .body { border-radius: 14px; }
+.wr select, .wr input, .wr textarea, .wr .load { border-radius: 10px; }
+.wr .seg { border-radius: 999px; }
+.wr .wd { border-radius: 10px; }
+.wr .sheet .note { border-radius: 16px; }

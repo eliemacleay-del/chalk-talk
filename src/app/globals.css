@@ -177,3 +177,34 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .yardlines::before { z-index: 1; }
 @media (hover: hover) { .band-dark a:hover { box-shadow: 0 0 0 1.5px #fff, 0 0 18px rgba(255,255,255,.5); } }
+
+/* ---------- Home page sections (Pipeline-style) ---------- */
+.hero-wall { position: absolute; inset: -40px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 26px 54px; padding: 20px;
+  font-family: var(--font-display); font-size: clamp(28px, 4vw, 54px); line-height: 1; color: rgba(255,255,255,.07); user-select: none; transform: rotate(-4deg); }
+.hero-wall span:nth-child(3n) { color: rgba(255,255,255,.11); }
+.hero-wall span:nth-child(5n) { -webkit-text-stroke: 1px rgba(255,255,255,.12); color: transparent; }
+
+.ticker { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.ticker-track { display: inline-flex; white-space: nowrap; animation: ticker 38s linear infinite; will-change: transform; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+
+.room-card { position: relative; display: flex; flex-direction: column; min-height: 300px; padding: 28px; border-radius: 20px; background: var(--color-surface); border: 1px solid transparent; overflow: hidden; text-decoration: none; }
+.room-card.soon { opacity: .75; }
+.room-num { position: absolute; right: -6px; bottom: -28px; font-size: 190px; line-height: 1; color: rgba(10,10,10,.06); pointer-events: none; }
+.room-go { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--color-ink); color: var(--color-bg); transition: transform .18s ease; }
+@media (hover: hover) {
+  .room-card:not(.soon):hover { background: #fff; transform: translateY(-3px); }
+  .room-card:not(.soon):hover .room-go { transform: translateX(3px); }
+  .feature-row:hover span:first-child { background: rgba(255,255,255,.2); color: #fff; }
+  .feature-row:hover { box-shadow: none !important; }
+}
+.room-card { transition: transform .18s ease, background-color .18s ease, box-shadow .2s ease, border-color .2s ease; }
+.glow-hover.room-card:hover { border-color: var(--color-ink); }
+
+.step-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 26px 28px; border-radius: 18px; background: var(--color-bg); overflow: hidden; }
+.step-num { font-size: 120px; line-height: .8; color: rgba(10,10,10,.07); margin: -10px -4px -24px 0; }
+@media (hover: hover) {
+  .band-dark a:hover { box-shadow: 0 0 0 1.5px #fff, 0 0 18px rgba(255,255,255,.5) !important; border-color: #fff !important; }
+  .band-dark a.feature-row:hover { box-shadow: none !important; }
+}
