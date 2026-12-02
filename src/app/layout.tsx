@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import "./globals.css";
 import { Nav } from "./nav";
+import { Rail } from "./rail";
 import { RegisterSW } from "./register-sw";
 
 const barlow = Barlow_Condensed({
@@ -42,8 +43,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${barlow.variable} ${inter.variable} dark`}>
       <body className="bg-bg text-ink min-h-screen antialiased">
-        <Nav />
-        {children}
+        <Rail />
+        <div className="app-main">
+          <Nav />
+          {children}
+        </div>
         <RegisterSW />
       </body>
     </html>

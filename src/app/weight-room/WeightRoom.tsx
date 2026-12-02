@@ -102,14 +102,44 @@ export default function WeightRoom() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
+  // Save to the phone's storage a moment after changes (batched), and right away when the app is closed or hidden.
+  const dirty = useRef<Set<string>>(new Set());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flush = useCallback(() => {
+    if (saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; }
+    if (!dirty.current.size) return;
+    const ids = [...dirty.current];
+    dirty.current.clear();
+    const ok = ids.every((id) => saveKey(nsRef.current, Sref.current, id));
+    setStatus(ok ? "Saved on this device" : "Not saved — browser storage is full or blocked");
+  }, []);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    return () => { flush(); window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onHide); };
+  }, [flush]);
+
+  /** Change state, then save the listed pieces. Only the pieces listed are copied, so typing stays fast. */
   const commit: Commit = useCallback((fn, ids) => {
-    const next: State = structuredClone(Sref.current);
+    const prev = Sref.current;
+    const next: State = { ...prev };
+    for (const id of ids) {
+      if (id.startsWith("d-")) {
+        const k = id.slice(2);
+        if (next.days === prev.days) next.days = { ...prev.days };
+        if (prev.days[k]) next.days[k] = structuredClone(prev.days[k]);
+      } else {
+        const v = (prev as Record<string, unknown>)[id];
+        (next as Record<string, unknown>)[id] = v && typeof v === "object" ? structuredClone(v) : v;
+      }
+    }
     fn(next);
     Sref.current = next;
     setS(next);
-    const ok = ids.every((id) => saveKey(nsRef.current, next, id));
-    setStatus(ok ? "Saved on this device" : "Not saved — browser storage is full or blocked");
-  }, []);
+    ids.forEach((id) => dirty.current.add(id));
+    if (!saveTimer.current) saveTimer.current = setTimeout(flush, 400);
+  }, [flush]);
 
   const go = useCallback((k: string | undefined, quick?: boolean) => {
     if (!k || !progRef.current.dates.includes(k)) return;
@@ -117,7 +147,9 @@ export default function WeightRoom() {
     if (!quick) window.scrollTo(0, 0);
   }, []);
 
-  const timer = useRestTimer();
+  // The rest timer lives in its own component so its countdown doesn't redraw the whole screen.
+  const timerApi = useRef<TimerApi | null>(null);
+  const startTimer = useCallback((sec: number) => timerApi.current?.start(sec), []);
   const showBar = view === "train" || view === "field" || view === "fuel";
   const pt = plan(prog, S, sel);
   const todayList = [...(sessionList(prog, S, sel, pt) || []), ...(S.days[sel]?.fw ? toExercises(S.days[sel].fw!) : [])];
@@ -139,7 +171,7 @@ export default function WeightRoom() {
           <TrainView
             prog={prog} S={S} sel={sel} today={today} commit={commit} go={go}
             open={open} setOpen={setOpen} openB={openB} setOpenB={setOpenB}
-            startTimer={timer.start} openTrainer={() => setSheet("trainer")}
+            startTimer={startTimer} openTrainer={() => setSheet("trainer")}
           />
         ) : view === "field" ? (
           <FieldView S={S} commit={commit} sel={sel} onAssigned={() => { window.location.hash = "train"; }} />
@@ -154,18 +186,7 @@ export default function WeightRoom() {
         )}
       </main>
 
-      {timer.on && (
-        <div className="timer" role="timer" aria-live="polite">
-          <div>
-            <div className="small" style={{ color: "inherit", opacity: 0.7 }}>Rest</div>
-            <b>{timer.label}</b>
-          </div>
-          <div className="row">
-            <button type="button" onClick={timer.plus30}>+30s</button>
-            <button type="button" onClick={timer.stop}>Done</button>
-          </div>
-        </div>
-      )}
+      <RestTimer api={timerApi} />
 
       <TabBar view={view} />
 
@@ -328,6 +349,26 @@ function DateBar({ prog, sel, today, S, go }: { prog: Program; sel: string; toda
 
 /* ------------------------------------------------------------------ */
 /* Rest timer (with beep + vibration when it ends)                     */
+
+type TimerApi = { start: (sec: number) => void };
+
+function RestTimer({ api }: { api: React.MutableRefObject<TimerApi | null> }) {
+  const t = useRestTimer();
+  useEffect(() => { api.current = { start: t.start }; }, [api, t.start]);
+  if (!t.on) return null;
+  return (
+    <div className="timer" role="timer" aria-live="polite">
+      <div>
+        <div className="small" style={{ color: "inherit", opacity: 0.7 }}>Rest</div>
+        <b>{t.label}</b>
+      </div>
+      <div className="row">
+        <button type="button" onClick={t.plus30}>+30s</button>
+        <button type="button" onClick={t.stop}>Done</button>
+      </div>
+    </div>
+  );
+}
 
 function useRestTimer() {
   const [on, setOn] = useState(false);

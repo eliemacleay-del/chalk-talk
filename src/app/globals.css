@@ -107,3 +107,45 @@ a, button, input, select, textarea, .border, .glow-hover { transition: box-shado
 .sb-foot { margin-top: auto; padding: 20px; }
 .sb-cta { display: flex; align-items: center; justify-content: center; height: 46px; background: var(--color-ink); color: var(--color-bg); font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .sb-panel, .sb-overlay { transition: none; } }
+
+/* ---------- Left icon bar (rail), tablets + computers ---------- */
+.rail { display: none; }
+@media (min-width: 640px) {
+  .app-main { padding-left: 64px; }
+  .sb-burger { display: none; }
+  .rail { position: fixed; top: 0; left: 0; bottom: 0; width: 64px; z-index: 35; display: flex; flex-direction: column; align-items: center;
+    background: #0A0A0A; border-right: 1px solid var(--color-border); padding: 10px 0 14px; }
+  /* Weight Room's fixed bars sit next to the rail, not under it */
+  .wr .tabs { left: 64px; }
+  .wr .timer { left: 76px; }
+}
+.rail-logo { display: grid; grid-auto-flow: column; align-items: baseline; height: 44px; margin-bottom: 14px; color: var(--color-ink); text-decoration: none; font-size: 30px; }
+.rail-items { display: flex; flex-direction: column; gap: 8px; }
+.rail-bottom { margin-top: auto; }
+.rail-item { position: relative; }
+.rail-btn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--color-muted); border: 1px solid transparent; text-decoration: none;
+  transition: transform .16s cubic-bezier(.2,.8,.2,1.4), box-shadow .16s ease, color .16s ease, background-color .16s ease, border-color .16s ease; will-change: transform; }
+.rail-ic svg { width: 22px; height: 22px; display: block; }
+.rail-item.soon .rail-btn { color: #4A4A4A; cursor: default; }
+.rail-dot { position: absolute; top: 7px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: #4A4A4A; }
+/* current page: lit tile + Windows-style pill on the left edge */
+.rail-item.on .rail-btn { color: var(--color-ink); background: var(--color-surface-2); border-color: #FAFAFA; box-shadow: var(--glow); }
+.rail-item.on::before { content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 18px; margin-top: -9px; border-radius: 2px; background: #FAFAFA; box-shadow: 0 0 8px rgba(255,255,255,.8); }
+.rail-new { background: var(--color-ink); color: var(--color-bg) !important; }
+/* hover: icon pops + glows, card slides out */
+.rail-item:hover .rail-btn, .rail-item:focus-within .rail-btn { transform: scale(1.12); color: var(--color-ink); border-color: #FAFAFA; box-shadow: var(--glow); }
+.rail-item.soon:hover .rail-btn { color: #7A7A7A; }
+.rail-fly { position: absolute; left: 100%; top: 50%; padding-left: 14px; /* invisible bridge so the card stays open while you move onto it */
+  opacity: 0; pointer-events: none; transform: translate(-6px, -50%); transition: opacity .14s ease, transform .16s cubic-bezier(.2,.8,.2,1); will-change: transform, opacity; }
+.rail-item:hover .rail-fly, .rail-item:focus-within .rail-fly { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+.rail-card { width: 248px; background: #111111; border: 1px solid #FAFAFA; border-radius: 10px; padding: 12px 14px; box-shadow: var(--glow); }
+.rail-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-card-t { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 20px; color: var(--color-ink); line-height: 1; }
+.rail-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: #B4B4BA; }
+.rail-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; padding: 2px 6px; border: 1px solid var(--color-border-2); color: var(--color-muted); }
+.rail-tag.live { background: var(--color-ink); color: var(--color-bg); border-color: var(--color-ink); }
+.rail-sub { display: flex; flex-direction: column; margin-top: 10px; border-top: 1px solid var(--color-border); padding-top: 6px; }
+.rail-sub a { padding: 7px 8px; margin: 0 -8px; border-radius: 6px; color: #B4B4BA; font-size: 13px; font-weight: 600; text-decoration: none; }
+.rail-sub a:hover { background: var(--color-surface-3); color: var(--color-ink); box-shadow: none; }
+.rail-sub a.on { color: var(--color-ink); text-shadow: 0 0 10px rgba(255,255,255,.6); }
+@media (prefers-reduced-motion: reduce) { .rail-btn, .rail-fly { transition: none; } .rail-item:hover .rail-btn { transform: none; } }

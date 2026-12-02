@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -106,8 +107,9 @@ export function Sidebar() {
                   <span className="sb-tag">Soon</span>
                 </div>
               ) : (
-                <a
-                  href={it.href}
+                <Link
+                  href={it.href!}
+                  prefetch
                   className={"sb-link" + (isActive(it.href) && !it.sub ? " on" : "") + (it.sub && path === it.href ? " here" : "")}
                   aria-current={isActive(it.href) ? "page" : undefined}
                   onClick={() => setOpen(false)}
@@ -115,7 +117,7 @@ export function Sidebar() {
                   {it.num && <span className="sb-num">{it.num}</span>}
                   <span className="sb-label">{it.label}</span>
                   {it.num && <span className="sb-tag live">Live</span>}
-                </a>
+                </Link>
               )}
               {it.sub && (
                 <div className="sb-sub">

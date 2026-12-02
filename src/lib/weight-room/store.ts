@@ -121,9 +121,16 @@ export function exDone(S: State, P: Program, k: string, e: Exercise) {
 }
 
 /** Most recent earlier session where this exercise was logged. */
+const sortedCache = new WeakMap<object, string[]>();
+const daysDesc = (days: State["days"]) => {
+  let v = sortedCache.get(days);
+  if (!v) { v = Object.keys(days).sort().reverse(); sortedCache.set(days, v); }
+  return v;
+};
+
 export function lastFor(S: State, id: string, k: string) {
-  const ks = Object.keys(S.days).filter((x) => x < k).sort().reverse();
-  for (const x of ks) {
+  for (const x of daysDesc(S.days)) {
+    if (x >= k) continue;
     const s = S.days[x].sets?.[id];
     if (s && s.some((r) => r && (r[0] || r[1]))) return { k: x, raw: s, s: s.filter((r) => r && (r[0] || r[1])) };
   }
