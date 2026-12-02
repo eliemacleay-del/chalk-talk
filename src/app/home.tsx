@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { COPY, INSTAGRAM, INSTAGRAM_HANDLE, type Lang, UI } from "@/lib/home-copy";
-import { Faq, HeroPlays, HeroVideo, Install, Reveal, Stepper } from "./home-parts";
+import Image from "next/image";
+import { Faq, HeroVideo, Install, Reveal } from "./home-parts";
 import { STADIUMS } from "@/lib/stadiums";
 import { Logo } from "./nav";
 
@@ -13,14 +14,6 @@ const ROOM_ICONS = {
   film: <svg {...ic}><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3" /></svg>,
   play: <svg {...ic}><path d="M5 4h11l3 3v13H5zM9 9l3 3M12 9l-3 3M14 15h.01M16 13l2-2" /></svg>,
 };
-const FEATURE_ICONS = [
-  <svg key="0" {...ic}><path d="M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12M9 8h5" /></svg>,
-  <svg key="1" {...ic}><path d="M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11" /></svg>,
-  <svg key="2" {...ic}><path d="M10 3h4l5 16H5zM4 19h16M8 12h8" /></svg>,
-  <svg key="3" {...ic}><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2" /><circle cx="12" cy="12" r="3" /></svg>,
-  <svg key="4" {...ic}><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10zM9 12h2l1-2 2 4 1-2h1" /></svg>,
-  <svg key="5" {...ic}><path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 7 0 9v9" /></svg>,
-];
 const PRIV_ICONS = [
   <svg key="0" {...ic}><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18h2" /></svg>,
   <svg key="1" {...ic}><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.5 7.5 16.8l.9-5L4.8 8.3l5-.7z" /></svg>,
@@ -30,6 +23,23 @@ const Arrow = () => (<svg className="w-4 h-4" fill="none" stroke="currentColor" 
 const Check = () => (<svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12l5 5L20 7" /></svg>);
 const Insta = ({ className = "w-5 h-5" }: { className?: string }) => (<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>);
 
+
+// Free Unsplash photos (Unsplash license: free for commercial use, no permission needed).
+const TUNNEL = "https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=2000&q=75";
+const BALL = "https://images.unsplash.com/photo-1566577739112-5180d4bf9390?auto=format&fit=crop&w=1400&q=75";
+
+/** iPhone-style frame around a real app screenshot (or custom content). */
+function Phone({ src, alt = "", priority, children }: { src?: string; alt?: string; priority?: boolean; children?: React.ReactNode }) {
+  return (
+    <div className="phone">
+      <div className="phone-screen">
+        <span className="phone-island" aria-hidden="true" />
+        {src ? <Image src={src} alt={alt} width={390} height={664} sizes="320px" priority={priority} /> : children}
+      </div>
+    </div>
+  );
+}
+
 export default function Home({ lang }: { lang: Lang }) {
   const c = COPY[lang];
   const clips = STADIUMS.filter((s) => s.src).map((s) => ({ src: s.src!, poster: s.poster, name: s.name, home: s.home }));
@@ -37,51 +47,112 @@ export default function Home({ lang }: { lang: Lang }) {
 
   return (
     <main className="home" lang={lang}>
-      {/* HERO */}
-      <section className={"hero" + (clips.length ? " has-video" : "")}>
+      {/* HERO — stadium tunnel photo, slow push-in, product in hand */}
+      <section className={"hero2" + (clips.length ? " has-video" : "")}>
+        <div className="hero2-bg" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={TUNNEL} alt="" fetchPriority="high" />
+        </div>
         <HeroVideo clips={clips} />
-        {!clips.length && <HeroPlays />}
-        <div className="wrap hero-in">
-          <div className="hero-copy">
-            <span className="badge"><span className="badge-dot" />{c.badge}</span>
-            <h1 className="hero-h1">{c.h1a}<span>{c.h1b}</span></h1>
-            <p className="hero-hook">{c.hook}</p>
+        <div className="hero2-veil" aria-hidden="true" />
+        <div className="wrap hero2-in">
+          <div className="hero2-copy">
+            <span className="badge dark"><span className="badge-dot" />{c.badge}</span>
+            <h1 className="hero2-h1">{c.h1a}<span>{c.h1b}</span></h1>
+            <p className="hero2-sub">{c.hook}</p>
             <div className="hero-cta">
-              <Link href="/weight-room" className="btn btn-dark">{c.start}<Arrow /></Link>
-              <Install label={c.install} className="btn btn-light" t={installT} />
+              <Link href="/weight-room" className="btn btn-accent">{c.start}<Arrow /></Link>
+              <Install label={c.install} className="btn btn-ghost" t={installT} />
             </div>
-            <ul className="trust">
+            <ul className="trust dark">
               {c.trust.map((t) => <li key={t}><Check />{t}</li>)}
             </ul>
           </div>
-
-          {/* live preview of the product */}
-          <div className="mock" aria-hidden="true">
-            <div className="mock-card mock-quiz">
+          <div className="hero2-device" aria-hidden="true">
+            <Phone src="/marketing/train.webp" alt="" priority />
+            <div className="float-card fc-quiz">
               <div className="mock-tag"><span>{c.mock.quizTag}</span><b>{c.mock.score}</b></div>
               <div className="mock-q">{c.mock.quizQ}</div>
-              <div className="mock-opts">
-                {c.mock.opts.map((o, i) => (
-                  <div key={o} className={"mock-opt" + (i === c.mock.correct ? " ok" : "")}>
-                    <span>{String.fromCharCode(65 + i)}</span>{o}{i === c.mock.correct && <i><Check /></i>}
-                  </div>
-                ))}
-              </div>
+              <div className="mock-opt ok"><span>B</span>{c.mock.opts[c.mock.correct]}<i><Check /></i></div>
             </div>
-            <div className="mock-card mock-lift">
-              <div className="mock-tag"><span>{c.mock.liftTag}</span></div>
-              <div className="mock-lift-name">{c.mock.lift}<small>3 × 6–10</small></div>
-              {[["185", "6", true], ["185", "6", true], ["", "", false]].map(([w, r, done], i) => (
-                <div key={i} className="mock-set">
-                  <span className="n">{i + 1}</span>
-                  <span className={"v" + (done ? " ok" : "")}>{w || "185"}<small>lb</small></span>
-                  <span className={"v" + (done ? " ok" : "")}>{r || "6"}<small>reps</small></span>
-                  <span className={"ck" + (done ? " ok" : "")}><Check /></span>
-                </div>
-              ))}
-            </div>
-            <div className="mock-chip"><span className="fire" />{c.mock.streak}</div>
+            <div className="float-card fc-streak"><span className="fire" />{c.mock.streak}</div>
           </div>
+        </div>
+        <div className="levels">
+          <div className="wrap">
+            <div className="levels-label">{c.levelsLabel}</div>
+            <ul className="levels-list">{c.levels.map((l) => <li key={l}>{l}</li>)}</ul>
+          </div>
+        </div>
+      </section>
+
+      {/* STATS */}
+      <section className="stats">
+        <Reveal variant="focus" className="wrap stats-in">
+          {c.stats.map(([n, l]) => (
+            <div key={l} className="stat stagger"><b>{n}</b><span>{l}</span></div>
+          ))}
+        </Reveal>
+      </section>
+
+      {/* PRODUCT PILLARS */}
+      <section id="product" className="sect">
+        <div className="wrap">
+          <Reveal className="sect-head">
+            <div className="eyebrow">{c.prodEyebrow}</div>
+            <h2 className="h2">{c.prodTitle}</h2>
+          </Reveal>
+          <div className="pillars">
+            {c.pillars.map((p, i) => (
+              <Reveal key={p.tag} variant="wipe" className={"pillar" + (i % 2 ? " flip" : "")}>
+                <div className="pillar-copy stagger">
+                  <span className="pill-tag">{String(i + 1).padStart(2, "0")} · {p.tag}</span>
+                  <h3>{p.title}</h3>
+                  <p>{p.body}</p>
+                  <ul>{p.points.map((pt) => <li key={pt}><Check />{pt}</li>)}</ul>
+                </div>
+                <div className="pillar-media stagger">
+                  {p.img === "quiz" ? (
+                    <Phone>
+                      <div className="quiz-screen">
+                        <div className="qs-top"><span>{c.mock.quizTag}</span><b>{c.mock.score}</b></div>
+                        <div className="qs-bar"><i /></div>
+                        <div className="qs-q">{c.mock.quizQ}</div>
+                        {c.mock.opts.map((o, k) => (
+                          <div key={o} className={"qs-opt" + (k === c.mock.correct ? " ok" : "")}><span>{String.fromCharCode(65 + k)}</span>{o}{k === c.mock.correct && <i><Check /></i>}</div>
+                        ))}
+                        <div className="qs-next">Next question →</div>
+                      </div>
+                    </Phone>
+                  ) : (
+                    <Phone src={p.img} alt={p.alt} />
+                  )}
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* TRAINING PLAN */}
+      <section id="plan" className="sect band">
+        <div className="wrap">
+          <Reveal className="sect-head">
+            <div className="eyebrow light">{c.planEyebrow}</div>
+            <h2 className="h2 light">{c.planTitle}</h2>
+            <p className="lead light">{c.planBody}</p>
+          </Reveal>
+          <Reveal variant="focus" className="season">
+            {c.phases.map((ph, i) => (
+              <div key={ph.name} className="phase stagger" style={{ flexGrow: ph.span }}>
+                <div className="phase-bar"><i style={{ ["--n" as string]: i }} /></div>
+                <div className="phase-when">{ph.when}</div>
+                <div className="phase-name">{ph.name}</div>
+                <div className="phase-goal">{ph.goal}</div>
+                {i < c.phases.length - 1 ? <span className="phase-flag">{c.deload}</span> : <span className="phase-flag peak">{c.peak}</span>}
+              </div>
+            ))}
+          </Reveal>
         </div>
       </section>
 
@@ -114,23 +185,27 @@ export default function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* FEATURES — tiles sharpen into focus */}
-      <section id="features" className="sect sect-tint">
+      {/* FOR COACHES */}
+      <section id="coaches" className="sect">
         <div className="wrap">
-          <Reveal className="sect-head">
-            <div className="eyebrow">{c.featEyebrow}</div>
-            <h2 className="h2">{c.featTitle}</h2>
-          </Reveal>
-          <Reveal variant="focus" as="ul" className="features">
-            {c.features.map((f, i) => (
-              <li key={f} className="feature stagger" tabIndex={0}>
-                <span className="feature-ic">{FEATURE_ICONS[i]}</span>
-                <span className="feature-name">{f}</span>
-              </li>
-            ))}
+          <Reveal variant="wipe">
+            <div className="coach stagger">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="coach-img" src={BALL} alt="" loading="lazy" />
+              <div className="coach-copy">
+                <div className="eyebrow light">{c.coachEyebrow}</div>
+                <h2 className="h2 light">{c.coachTitle}</h2>
+                <p className="lead light">{c.coachBody}</p>
+                <ul>{c.coachPoints.map((pt) => <li key={pt}><Check />{pt}</li>)}</ul>
+                <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="btn btn-accent">{c.coachCta}<Arrow /></a>
+                <p className="coach-soon">{c.coachSoon}</p>
+              </div>
+            </div>
           </Reveal>
         </div>
       </section>
+
+
 
       {/* ABOUT — rises into view like the section titles */}
       <section id="about" className="sect">
@@ -142,16 +217,6 @@ export default function Home({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* HOW IT WORKS — line draws across, steps click on */}
-      <section id="how" className="sect sect-tint">
-        <div className="wrap">
-          <Reveal className="sect-head">
-            <div className="eyebrow">{c.howEyebrow}</div>
-            <h2 className="h2">{c.howTitle}</h2>
-          </Reveal>
-          <Stepper steps={c.steps} />
-        </div>
-      </section>
 
       {/* PRIVACY */}
       <section id="privacy" className="sect">

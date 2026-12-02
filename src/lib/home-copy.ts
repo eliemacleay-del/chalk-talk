@@ -7,20 +7,20 @@ export const INSTAGRAM_HANDLE = "@_repiq";
 
 export const NAV: Record<Lang, { id: string; label: string }[]> = {
   en: [
+    { id: "product", label: "Product" },
+    { id: "plan", label: "Training plan" },
     { id: "rooms", label: "Rooms" },
-    { id: "features", label: "Features" },
-    { id: "how", label: "How it works" },
+    { id: "coaches", label: "For coaches" },
     { id: "about", label: "About" },
-    { id: "privacy", label: "Privacy" },
     { id: "faq", label: "FAQ" },
     { id: "pricing", label: "Pricing" },
   ],
   fr: [
+    { id: "product", label: "Produit" },
+    { id: "plan", label: "Plan" },
     { id: "rooms", label: "Salles" },
-    { id: "features", label: "Fonctions" },
-    { id: "how", label: "Fonctionnement" },
+    { id: "coaches", label: "Coachs" },
     { id: "about", label: "À propos" },
-    { id: "privacy", label: "Confidentialité" },
     { id: "faq", label: "FAQ" },
     { id: "pricing", label: "Prix" },
   ],
@@ -75,6 +75,24 @@ type Copy = {
   footContact: string;
   footDm: string;
   rights: string;
+  levelsLabel: string;
+  levels: string[];
+  stats: [string, string][];
+  prodEyebrow: string;
+  prodTitle: string;
+  pillars: { tag: string; title: string; body: string; points: string[]; img: string; alt: string }[];
+  planEyebrow: string;
+  planTitle: string;
+  planBody: string;
+  phases: { name: string; when: string; goal: string; span: number }[];
+  deload: string;
+  peak: string;
+  coachEyebrow: string;
+  coachTitle: string;
+  coachBody: string;
+  coachPoints: string[];
+  coachCta: string;
+  coachSoon: string;
   installTitle: string;
   iphone: string;
   iphoneSteps: string[];
@@ -86,10 +104,10 @@ type Copy = {
 
 export const COPY: Record<Lang, Copy> = {
   en: {
-    badge: "Built by players in Quebec",
+    badge: "Built by players, for the next level",
     h1a: "Get your reps in.",
-    h1b: "On and off the field.",
-    hook: "Know the call. Build the frame. Own the game.",
+    h1b: "Play at the next level.",
+    hook: "The playbook, training and nutrition app for players chasing college football, from high school and CEGEP to U SPORTS and the NCAA.",
     start: "Start training",
     install: "Install RepIQ",
     trust: ["Free during beta", "No account needed", "English & French"],
@@ -160,6 +178,35 @@ export const COPY: Record<Lang, Copy> = {
     footContact: "Contact",
     footDm: "Message us on Instagram",
     rights: "All rights reserved.",
+    levelsLabel: "Built for every level of the game",
+    levels: ["High school", "Prep", "CEGEP", "JUCO", "NAIA", "NCAA D-III", "NCAA D-II", "NCAA D-I", "U SPORTS"],
+    stats: [["90", "exercises in the library"], ["87", "field drills with how-tos"], ["9", "positions covered"], ["5", "training phases a season"]],
+    prodEyebrow: "The product",
+    prodTitle: "Everything a college-bound player needs. In your pocket.",
+    pillars: [
+      { tag: "Learn", title: "Know the install before the meeting.", body: "Drop your coach's playbook and Quiz Mode turns it into questions at your level, from terminology to reads.", points: ["Upload notes or a PDF", "5 questions, recall to reads", "Retry until it's locked in"], img: "quiz", alt: "RepIQ quiz question" },
+      { tag: "Train", title: "Lift like you're already on a college roster.", body: "A periodized plan with your sets, reps and loads for the day. Log every set in seconds, rest timer included.", points: ["Percent-based loads from your maxes", "Auto rest timer and next exercise", "Estimated 1RM and PRs from your logs"], img: "/marketing/train.webp", alt: "RepIQ lift logging screen" },
+      { tag: "Field", title: "Design field days for your position.", body: "Build speed, agility and position work from a library of drills, each with a description, an example and a video.", points: ["87 drills for 9 positions", "Example days you can copy and edit", "Log reps like a lift"], img: "/marketing/field.webp", alt: "RepIQ field day builder" },
+      { tag: "Fuel & recover", title: "Eat and recover like it matters. Because it does.", body: "Calorie and protein targets for every phase, AI meal plans with a grocery list, and a trainer that swaps exercises when something's sore.", points: ["Targets that change with your phase", "Meal plans + grocery list", "Pain-aware exercise swaps"], img: "/marketing/fuel.webp", alt: "RepIQ fuel screen" },
+    ],
+    planEyebrow: "The training plan",
+    planTitle: "Periodized the way college programs build athletes.",
+    planBody: "Five phases from December to July, each with its own goal, loads and nutrition, and a deload week to recover before the next one.",
+    phases: [
+      { name: "Lean out", when: "Dec", goal: "Drop fat, keep strength", span: 1 },
+      { name: "Build size", when: "Jan–Feb", goal: "Add muscle mass", span: 2 },
+      { name: "Max strength", when: "Mar", goal: "Heavy triples at 80–88%", span: 1 },
+      { name: "Strength → power", when: "Apr–May", goal: "Turn strength into speed", span: 2 },
+      { name: "Power → speed", when: "Jun–Jul", goal: "Peak for camp", span: 2 },
+    ],
+    deload: "Deload week",
+    peak: "Peak week",
+    coachEyebrow: "For coaches & programs",
+    coachTitle: "One playbook. Your whole roster.",
+    coachBody: "Upload the install once and every player gets quizzes on it. See who's putting in the work, before Friday.",
+    coachPoints: ["Team codes to join your roster", "Quiz results and lifts logged, by player", "Send the team a lift program or field day"],
+    coachCta: "Bring RepIQ to your program",
+    coachSoon: "Team plans are in development. Pilot programs welcome.",
     installTitle: "Install RepIQ",
     iphone: "iPhone",
     iphoneSteps: ["Open RepIQ in Safari", "Tap the Share button", "Tap “Add to Home Screen”"],
@@ -169,10 +216,10 @@ export const COPY: Record<Lang, Copy> = {
     installNote: "It opens full screen like a real app and works with bad gym signal.",
   },
   fr: {
-    badge: "Créé par des joueurs du Québec",
+    badge: "Créé par des joueurs, pour le niveau suivant",
     h1a: "Fais tes répétitions.",
-    h1b: "Sur le terrain et en dehors.",
-    hook: "Connais le jeu. Bâtis ta force. Domine le match.",
+    h1b: "Joue au niveau suivant.",
+    hook: "L'app de cahier de jeux, d'entraînement et de nutrition pour les joueurs qui visent le football collégial, du secondaire et du cégep jusqu'à U SPORTS et la NCAA.",
     start: "Commencer",
     install: "Installer RepIQ",
     trust: ["Gratuit en version bêta", "Aucun compte requis", "Français et anglais"],
@@ -243,6 +290,35 @@ export const COPY: Record<Lang, Copy> = {
     footContact: "Nous joindre",
     footDm: "Écris-nous sur Instagram",
     rights: "Tous droits réservés.",
+    levelsLabel: "Pour tous les niveaux de jeu",
+    levels: ["Secondaire", "Prep", "Cégep", "JUCO", "NAIA", "NCAA D-III", "NCAA D-II", "NCAA D-I", "U SPORTS"],
+    stats: [["90", "exercices dans la bibliothèque"], ["87", "exercices terrain expliqués"], ["9", "positions couvertes"], ["5", "phases d'entraînement par saison"]],
+    prodEyebrow: "Le produit",
+    prodTitle: "Tout ce qu'il faut pour jouer au niveau collégial. Dans ta poche.",
+    pillars: [
+      { tag: "Apprendre", title: "Connais le cahier avant la réunion.", body: "Dépose le cahier de jeux de ton coach et le mode quiz le transforme en questions à ton niveau, de la terminologie aux lectures.", points: ["Notes ou PDF", "5 questions, de la mémoire aux lectures", "Recommence jusqu'à la maîtrise"], img: "quiz", alt: "Question de quiz RepIQ" },
+      { tag: "S'entraîner", title: "Entraîne-toi comme si tu étais déjà dans une équipe universitaire.", body: "Un plan périodisé avec tes séries, répétitions et charges du jour. Note chaque série en quelques secondes, minuterie de repos incluse.", points: ["Charges en % de tes maximums", "Minuterie et exercice suivant automatiques", "1RM estimé et records à partir de tes séries"], img: "/marketing/train.webp", alt: "Écran de suivi d'entraînement RepIQ" },
+      { tag: "Terrain", title: "Crée tes journées terrain selon ta position.", body: "Vitesse, agilité et travail de position à partir d'une bibliothèque d'exercices, chacun avec une description, un exemple et une vidéo.", points: ["87 exercices pour 9 positions", "Journées types à copier et modifier", "Note tes répétitions comme en muscu"], img: "/marketing/field.webp", alt: "Créateur de journées terrain RepIQ" },
+      { tag: "Nutrition et récupération", title: "Mange et récupère comme si ça comptait. Parce que ça compte.", body: "Cibles de calories et de protéines pour chaque phase, plans de repas IA avec liste d'épicerie, et un thérapeute qui remplace les exercices quand quelque chose fait mal.", points: ["Cibles qui suivent ta phase", "Plans de repas + liste d'épicerie", "Remplacements selon la douleur"], img: "/marketing/fuel.webp", alt: "Écran nutrition RepIQ" },
+    ],
+    planEyebrow: "Le plan d'entraînement",
+    planTitle: "Périodisé comme les programmes universitaires bâtissent leurs athlètes.",
+    planBody: "Cinq phases de décembre à juillet, chacune avec son objectif, ses charges et sa nutrition, et une semaine de décharge pour récupérer avant la suivante.",
+    phases: [
+      { name: "Sèche", when: "Déc", goal: "Perdre du gras, garder la force", span: 1 },
+      { name: "Prise de masse", when: "Jan–fév", goal: "Ajouter du muscle", span: 2 },
+      { name: "Force max", when: "Mars", goal: "Triples lourds à 80–88 %", span: 1 },
+      { name: "Force → puissance", when: "Avr–mai", goal: "Transformer la force en vitesse", span: 2 },
+      { name: "Puissance → vitesse", when: "Juin–juil", goal: "Être au sommet pour le camp", span: 2 },
+    ],
+    deload: "Semaine de décharge",
+    peak: "Semaine de pointe",
+    coachEyebrow: "Pour les coachs et programmes",
+    coachTitle: "Un cahier de jeux. Toute ton équipe.",
+    coachBody: "Téléverse le cahier une seule fois et chaque joueur reçoit des quiz. Vois qui fait le travail, avant vendredi.",
+    coachPoints: ["Codes d'équipe pour rejoindre ton alignement", "Résultats de quiz et entraînements, par joueur", "Envoie un programme ou une journée terrain à l'équipe"],
+    coachCta: "Amène RepIQ dans ton programme",
+    coachSoon: "Les forfaits d'équipe sont en développement. Programmes pilotes bienvenus.",
     installTitle: "Installer RepIQ",
     iphone: "iPhone",
     iphoneSteps: ["Ouvre RepIQ dans Safari", "Touche le bouton Partager", "Touche « Sur l'écran d'accueil »"],

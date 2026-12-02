@@ -5,15 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, NAV, UI } from "@/lib/home-copy";
 
-/** RepIQ mark: a football in a rounded square (accent color). */
+/** RepIQ mark (interim until the real logo is chosen): a bold R tile. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--color-accent)" />
-      <g transform="rotate(-40 16 16)">
-        <path d="M16 5.2c-5.6 2.6-8.4 6.6-8.4 10.8s2.8 8.2 8.4 10.8c5.6-2.6 8.4-6.6 8.4-10.8S21.6 7.8 16 5.2z" fill="#fff" />
-        <path d="M16 11.4v9.2M14.1 13h3.8M14.1 15.3h3.8M14.1 17.6h3.8M14.1 19.9h3.8" stroke="var(--color-accent)" strokeWidth="1.25" strokeLinecap="round" />
-      </g>
+      <rect width="32" height="32" rx="8" fill="currentColor" />
+      <path d="M11 24V8h6.6a4.6 4.6 0 0 1 0 9.2H11M16.8 17.2L22.5 24" fill="none" stroke="var(--logo-bg, #fff)" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter" />
     </svg>
   );
 }
@@ -76,7 +73,7 @@ export function Nav() {
 
   return (
     <>
-      <header className={"topbar" + (scrolled || menu ? " scrolled" : "") + (inApp ? " in-app" : "")}>
+      <header className={"topbar" + (scrolled || menu ? " scrolled" : "") + (inApp ? " in-app" : "") + (isHome ? " on-dark" : "")}>
         <div className="topbar-in">
           <Link href={home} className="brand" aria-label="RepIQ home">
             <Logo />
